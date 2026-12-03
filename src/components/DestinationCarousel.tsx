@@ -7,53 +7,74 @@
  */
 import { useEffect, useRef, useState } from "react";
 
-type Dest = { title: string; city: string; country: string; tag: string; color: string };
+type Dest = { q: string; city: string; country: string; tag: string; color: string };
+// q: búsqueda (en inglés, como están catalogadas las fotos en Wikimedia Commons)
 const DESTS: Dest[] = [
-  { title: "Torre_Eiffel", city: "París", country: "Francia", tag: "La ciudad de la luz", color: "from-indigo-600 to-rose-500" },
-  { title: "Machu_Picchu", city: "Cusco", country: "Perú", tag: "La ciudadela inca entre las nubes", color: "from-emerald-600 to-teal-500" },
-  { title: "Santorini", city: "Santorini", country: "Grecia", tag: "Atardeceres sobre el Egeo", color: "from-sky-600 to-blue-500" },
-  { title: "Cataratas_del_Iguazú", city: "Puerto Iguazú", country: "Argentina", tag: "Una de las maravillas naturales del mundo", color: "from-green-600 to-emerald-500" },
-  { title: "Coliseo", city: "Roma", country: "Italia", tag: "Dos mil años de historia en cada calle", color: "from-amber-600 to-orange-500" },
-  { title: "Glaciar_Perito_Moreno", city: "El Calafate", country: "Argentina", tag: "Hielo milenario en la Patagonia", color: "from-cyan-600 to-sky-500" },
-  { title: "Sagrada_Familia", city: "Barcelona", country: "España", tag: "Gaudí, playa y tapas", color: "from-orange-600 to-amber-500" },
-  { title: "Fushimi_Inari-taisha", city: "Kioto", country: "Japón", tag: "Templos, jardines y tradición", color: "from-red-600 to-orange-500" },
-  { title: "Cristo_Redentor", city: "Río de Janeiro", country: "Brasil", tag: "Playas, samba y morros", color: "from-teal-600 to-lime-500" },
-  { title: "Estatua_de_la_Libertad", city: "Nueva York", country: "Estados Unidos", tag: "La ciudad que nunca duerme", color: "from-slate-700 to-indigo-500" },
-  { title: "Taj_Mahal", city: "Agra", country: "India", tag: "El monumento al amor", color: "from-fuchsia-600 to-pink-500" },
-  { title: "Ópera_de_Sídney", city: "Sídney", country: "Australia", tag: "Puerto, playas y surf", color: "from-blue-600 to-cyan-500" },
+  { q: "Eiffel Tower Paris", city: "París", country: "Francia", tag: "La ciudad de la luz", color: "from-indigo-600 to-rose-500" },
+  { q: "Machu Picchu", city: "Cusco", country: "Perú", tag: "La ciudadela inca entre las nubes", color: "from-emerald-600 to-teal-500" },
+  { q: "Oia Santorini", city: "Santorini", country: "Grecia", tag: "Atardeceres sobre el Egeo", color: "from-sky-600 to-blue-500" },
+  { q: "Iguazu Falls", city: "Puerto Iguazú", country: "Argentina", tag: "Una de las maravillas naturales del mundo", color: "from-green-600 to-emerald-500" },
+  { q: "Colosseum Rome", city: "Roma", country: "Italia", tag: "Dos mil años de historia en cada calle", color: "from-amber-600 to-orange-500" },
+  { q: "Perito Moreno Glacier", city: "El Calafate", country: "Argentina", tag: "Hielo milenario en la Patagonia", color: "from-cyan-600 to-sky-500" },
+  { q: "Sagrada Familia Barcelona", city: "Barcelona", country: "España", tag: "Gaudí, playa y tapas", color: "from-orange-600 to-amber-500" },
+  { q: "Kyoto temple", city: "Kioto", country: "Japón", tag: "Templos, jardines y tradición", color: "from-red-600 to-orange-500" },
+  { q: "Rio de Janeiro Sugarloaf", city: "Río de Janeiro", country: "Brasil", tag: "Playas, samba y morros", color: "from-teal-600 to-lime-500" },
+  { q: "Manhattan skyline", city: "Nueva York", country: "Estados Unidos", tag: "La ciudad que nunca duerme", color: "from-slate-700 to-indigo-500" },
+  { q: "Taj Mahal", city: "Agra", country: "India", tag: "El monumento al amor", color: "from-fuchsia-600 to-pink-500" },
+  { q: "Sydney Opera House", city: "Sídney", country: "Australia", tag: "Puerto, playas y surf", color: "from-blue-600 to-cyan-500" },
 ];
-const CACHE_KEY = "dest-photos-v1";
+const CACHE_KEY = "dest-photos-v2";
+type Photo = { url: string; credit: string } | null;
 
-/** Foto principal del artículo de Wikipedia, al ancho pedido (sin agrandar más que el original). */
-async function photoOf(title: string, width: number): Promise<string | null> {
-  const r = await fetch(`https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
-  if (!r.ok) return null;
-  const j = await r.json();
-  const orig = j?.originalimage, thumb = j?.thumbnail;
-  if (!orig?.source) return thumb?.source || null;
-  if (orig.width <= width || !thumb?.source || !/\/\d+px-/.test(thumb.source)) return orig.source;
-  return thumb.source.replace(/\/\d+px-/, `/${width}px-`);
+const strip = (html: string) => html.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+
+/**
+ * Busca una foto horizontal y de buena calidad en Wikimedia Commons: primero entre las
+ * «Featured pictures», después entre las «Quality images». Devuelve la URL al ancho pedido
+ * y el crédito (autor y licencia), que piden sus licencias.
+ */
+async function photoOf(q: string, width: number): Promise<Photo> {
+  for (const cat of ["Featured_pictures_on_Wikimedia_Commons", "Quality_images"]) {
+    const url = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=15"
+      + `&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap incategory:${cat}`)}`
+      + `&prop=imageinfo&iiprop=url|size|extmetadata&iiextmetadatafilter=Artist|LicenseShortName&iiurlwidth=${width}`;
+    const r = await fetch(url);
+    if (!r.ok) continue;
+    const j = await r.json();
+    const pages = Object.values(j?.query?.pages || {}) as { index?: number; imageinfo?: { width: number; height: number; thumburl?: string; url: string; extmetadata?: Record<string, { value: string }> }[] }[];
+    pages.sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
+    for (const p of pages) {
+      const ii = p.imageinfo?.[0];
+      if (!ii) continue;
+      const ratio = ii.width / ii.height;
+      if (ratio < 1.35 || ratio > 2.6 || ii.width < 1200) continue; // solo horizontales, sin panorámicas extremas
+      const artist = strip(ii.extmetadata?.Artist?.value || "");
+      const lic = ii.extmetadata?.LicenseShortName?.value || "";
+      return { url: ii.thumburl || ii.url, credit: [artist, lic].filter(Boolean).join(" · ") };
+    }
+  }
+  return null;
 }
 
 export default function DestinationCarousel({ onPick }: { onPick: (label: string) => void }) {
-  const [photos, setPhotos] = useState<Record<string, string | null>>({});
+  const [photos, setPhotos] = useState<Record<string, Photo>>({});
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const x0 = useRef<number | null>(null);
   const n = DESTS.length;
 
   useEffect(() => {
-    let saved: Record<string, string | null> = {};
+    let saved: Record<string, Photo> = {};
     try { saved = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); } catch { /* nada */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPhotos(saved);
-    const width = window.innerWidth > 900 ? 1600 : 900;
+    const width = window.innerWidth > 1100 ? 1920 : window.innerWidth > 700 ? 1280 : 960;
     let alive = true;
     (async () => {
       const out = { ...saved };
       for (const d of DESTS) {
-        if (out[d.title] !== undefined) continue;
-        try { out[d.title] = await photoOf(d.title, width); } catch { continue; } // sin conexión: se reintenta otro día
+        if (out[d.q] !== undefined) continue;
+        try { out[d.q] = await photoOf(d.q, width); } catch { continue; } // sin conexión: se reintenta la próxima vez
         if (!alive) return;
         setPhotos({ ...out });
       }
@@ -72,19 +93,19 @@ export default function DestinationCarousel({ onPick }: { onPick: (label: string
   const d = DESTS[i];
 
   return (
-    <section className="relative isolate h-[420px] overflow-hidden rounded-[2rem] shadow-2xl shadow-black/40 sm:h-[520px]"
+    <section className="relative isolate left-1/2 h-[460px] w-[calc(100vw-1rem)] -translate-x-1/2 overflow-hidden rounded-[1.75rem] shadow-2xl shadow-black/40 sm:h-[560px] sm:w-[calc(100vw-2rem)] lg:h-[min(72vh,680px)]"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onPointerDown={(e) => { x0.current = e.clientX; }}
       onPointerUp={(e) => { if (x0.current == null) return; const dx = e.clientX - x0.current; x0.current = null; if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1)); }}
       aria-roledescription="carrusel" aria-label="Destinos para inspirarte">
       {DESTS.map((x, k) => (
-        <div key={x.title} aria-hidden={k !== i} className={`absolute inset-0 transition-opacity duration-1000 ${k === i ? "opacity-100" : "opacity-0"}`}>
+        <div key={x.q} aria-hidden={k !== i} className={`absolute inset-0 transition-opacity duration-1000 ${k === i ? "opacity-100" : "opacity-0"}`}>
           <div className={`absolute inset-0 bg-gradient-to-br ${x.color}`} />
-          {photos[x.title] && (
+          {photos[x.q] && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photos[x.title]!} alt={`${x.city}, ${x.country}`} loading={k === 0 ? "eager" : "lazy"}
-              className={`absolute inset-0 h-full w-full object-cover transition-transform duration-[6000ms] ease-out ${k === i ? "scale-110" : "scale-100"}`}
-              onError={() => setPhotos((p) => ({ ...p, [x.title]: null }))} />
+            <img src={photos[x.q]!.url} alt={`${x.city}, ${x.country}`} loading={Math.abs(k - i) <= 1 ? "eager" : "lazy"}
+              className={`absolute inset-0 h-full w-full object-cover object-center transition-transform duration-[7000ms] ease-out ${k === i ? "scale-105" : "scale-100"}`}
+              onError={() => setPhotos((p) => ({ ...p, [x.q]: null }))} />
           )}
         </div>
       ))}
@@ -116,11 +137,13 @@ export default function DestinationCarousel({ onPick }: { onPick: (label: string
       <button type="button" aria-label="Siguiente" onClick={() => go(i + 1)} className="absolute right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/20 text-2xl text-white backdrop-blur hover:bg-white/35 sm:grid">›</button>
       <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5">
         {DESTS.map((x, k) => (
-          <button key={x.title} type="button" aria-label={x.city} onClick={() => go(k)}
+          <button key={x.q} type="button" aria-label={x.city} onClick={() => go(k)}
             className={`h-1.5 rounded-full transition-all ${k === i ? "w-6 bg-white" : "w-1.5 bg-white/50 hover:bg-white/80"}`} />
         ))}
       </div>
-      <span className="absolute right-3 top-3 rounded-full bg-black/30 px-2 py-0.5 text-[10px] text-white/80 backdrop-blur">Fotos: Wikipedia</span>
+      <span className="absolute right-3 top-3 max-w-[60%] truncate rounded-full bg-black/35 px-2 py-0.5 text-[10px] text-white/85 backdrop-blur" title="Wikimedia Commons">
+        📷 {photos[d.q]?.credit ? `${photos[d.q]!.credit} · ` : ""}Wikimedia Commons
+      </span>
     </section>
   );
 }

@@ -10,7 +10,7 @@
 @media (prefers-color-scheme: dark) { :root { --background: #07111f; --foreground: #e2e8f0; } }
 
 /* Fondo intenso de viaje: turquesa → azul → violeta → atardecer, con brillos suaves */
-body { color: var(--foreground); font-family: var(--font-sans); background: transparent; }
+body { color: var(--foreground); font-family: var(--font-sans); background: transparent; overflow-x: clip; }
 html {
   min-height: 100%;
   background:
