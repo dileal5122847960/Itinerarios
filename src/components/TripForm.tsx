@@ -96,6 +96,7 @@ export default function TripForm({ initial, onSubmit, busy }: { initial: FormVal
         </div>
       </Step>
 
+      <div className="space-y-5">
       <Step n={2} title="Quiénes y cómo" subtitle="Compañía, ritmo y presupuesto">
         <Field label="¿Quiénes viajan?">
           <Chips color="sky" options={TRAVELERS} labels={TRAVELER_LABELS} value={v.travelers} onChange={(x) => set("travelers", x as FormValues["travelers"])} />
@@ -129,6 +130,7 @@ export default function TripForm({ initial, onSubmit, busy }: { initial: FormVal
             onChange={(e) => set("notes", e.target.value)} />
         </Field>
       </Step>
+      </div>
       {err && <p className="rounded-xl bg-rose-600 px-3 py-2 text-sm font-semibold text-white shadow">{err}</p>}
       <button disabled={busy} className="sticky bottom-3 w-full rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 px-6 py-4 text-lg font-extrabold text-white shadow-2xl shadow-black/30 transition hover:scale-[1.01] hover:brightness-110 active:scale-[.99] disabled:opacity-60">
         {busy ? "Armando tu viaje…" : "✨ Armar mi itinerario"}

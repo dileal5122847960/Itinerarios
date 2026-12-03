@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Day, StreamEvent, Summary } from "@/lib/types";
 import TripForm, { EMPTY_FORM, type FormValues } from "./TripForm";
 import ItineraryView from "./ItineraryView";
-import Hero, { Logo } from "./Hero";
+import { Logo, Features } from "./Hero";
+import DestinationCarousel from "./DestinationCarousel";
 
 const store = {
   get<T>(k: string): T | null { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : null; } catch { return null; } },
@@ -18,6 +19,7 @@ export default function Planner() {
   const [days, setDays] = useState<Day[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [formKey, setFormKey] = useState(0); // al elegir un destino del carrusel, el formulario se rellena
   const abort = useRef<AbortController | null>(null);
 
   // Al volver: el último formulario y el último itinerario
@@ -66,10 +68,17 @@ export default function Planner() {
   }
 
   if (view === "form") {
+    // Arriba: carrusel de destinos (a todo lo ancho). Abajo: el formulario.
     return (
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-12">
-        <div className="lg:sticky lg:top-8"><Hero /></div>
-        <TripForm initial={form} busy={loading} onSubmit={generate} />
+      <div className="space-y-6">
+        <Logo />
+        <DestinationCarousel onPick={(label) => {
+          setForm((f) => ({ ...f, destination: label }));
+          setFormKey((k) => k + 1);
+          setTimeout(() => document.getElementById("viaje")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+        }} />
+        <Features />
+        <div id="viaje" className="scroll-mt-4"><TripForm key={formKey} initial={form} busy={loading} onSubmit={generate} /></div>
       </div>
     );
   }
