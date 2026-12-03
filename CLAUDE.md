@@ -36,3 +36,13 @@ en español. Es el segundo proyecto del dueño (el primero, ChamuFlac, está en 
 2. Editar por partes («cambiá esta actividad», «rehacé el día 2»), cuentas y viajes guardados (Supabase), calendario .ics.
 3. Viajes en grupo con votación, enlaces públicos con vista previa (SEO), afiliados, app Android con modo sin conexión.
 4. Idiomas (es, en, pt, fr, it), plan premium y cobro.
+
+## Decisiones del dueño (03-12-2026)
+
+- **Sin precios**: la IA no muestra costos (no son exactos ni actualizados; en Argentina estaban mal). Regla 11 del prompt.
+  `cost` queda en el esquema solo para viajes viejos guardados, pero no se muestra.
+- **Alojamiento dentro de la página, sin enlaces a sitios ajenos**: la IA recomienda 3 zonas (`summary.stay`: zone, why, lat, lng);
+  `LodgingModal` (ventana propia, portal en body) lista hoteles/hostels/casas/departamentos/moteles reales de
+  OpenStreetMap (`src/lib/lodging.ts`, Overpass, sin precios ni disponibilidad) con filtros y mapa. Para precios y reservas
+  haría falta un proveedor con convenio (Booking/Expedia/Hotelbeds): cambiar solo `lodging.ts`.
+- Mapas sin enlaces (atribución «© OpenStreetMap» en texto).

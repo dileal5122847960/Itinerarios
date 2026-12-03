@@ -81,7 +81,8 @@ export const SummarySchema = z.object({
   stay: z.array(z.object({
     zone: z.string().max(80),
     why: z.string().max(240).catch(""),
-    price: z.string().max(60).optional().catch(undefined),
+    lat: z.number().min(-90).max(90).optional().catch(undefined),
+    lng: z.number().min(-180).max(180).optional().catch(undefined),
   })).max(4).optional().catch(undefined),
 });
 export type Stay = NonNullable<Summary["stay"]>[number];

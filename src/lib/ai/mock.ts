@@ -6,30 +6,30 @@
 import type { AIProvider } from "./index";
 
 const SAMPLE = [
-  { type: "summary", destination: "Lisboa, Portugal", country: "Portugal", currency: "EUR",
+  { type: "summary", destination: "Lisboa, Portugal", country: "Portugal",
     summary: "Ruta de ejemplo agrupada por barrios: miradores, tranvía 28, pasteles de nata y fado. (Modo de prueba: sin IA real.)",
     tips: ["Comprá la tarjeta Viva Viagem para metro y tranvías.", "Usá calzado cómodo: hay muchas subidas."],
     stay: [
-      { zone: "Baixa / Chiado", why: "Céntrico y plano, a pie de casi todo y con metro.", price: "90-140 € por noche" },
-      { zone: "Alfama", why: "Encanto de barrio antiguo y fado; tiene cuestas.", price: "70-110 € por noche" },
-      { zone: "Príncipe Real", why: "Tranquilo, con cafés y miradores, cerca del Barrio Alto.", price: "100-160 € por noche" },
+      { zone: "Baixa / Chiado", why: "Céntrico y plano, a pie de casi todo y con metro.", lat: 38.7105, lng: -9.1400 },
+      { zone: "Alfama", why: "Encanto de barrio antiguo y fado; tiene cuestas.", lat: 38.7118, lng: -9.1300 },
+      { zone: "Príncipe Real", why: "Tranquilo, con cafés y miradores, cerca del Barrio Alto.", lat: 38.7167, lng: -9.1480 },
     ] },
   { type: "day", number: 1, zone: "Baixa y Alfama", title: "El Lisboa clásico", rainPlan: "Museo Nacional del Azulejo y almuerzo en el Mercado da Ribeira.",
     activities: [
-      { time: "09:30", kind: "visita", place: "Castillo de San Jorge", durationMin: 120, description: "Murallas y vistas de toda la ciudad.", tip: "Comprá la entrada online para evitar la fila.", cost: "15 €", booking: true, mapQuery: "Castelo de São Jorge, Lisboa", lat: 38.7139, lng: -9.1335,
-        alternatives: [{ place: "Miradouro da Graça", description: "Mirador gratuito con vista al castillo y al río.", cost: "gratis", mapQuery: "Miradouro da Graça, Lisboa", lat: 38.7163, lng: -9.1313 },
-          { place: "Museo de Artes Decorativas", description: "Palacio con azulejos y muebles antiguos, bajo techo.", cost: "6 €", mapQuery: "Museu de Artes Decorativas Portuguesas, Lisboa", lat: 38.7118, lng: -9.1308 }] },
-      { time: "12:00", kind: "paseo", place: "Mirador de Santa Luzia", durationMin: 30, description: "Uno de los miradores más lindos sobre Alfama y el río.", cost: "gratis", mapQuery: "Miradouro de Santa Luzia, Lisboa", lat: 38.7118, lng: -9.1301 },
-      { time: "13:00", kind: "comida", place: "Taberna da Rua das Flores", durationMin: 75, description: "Cocina portuguesa de mercado, platos para compartir.", tip: "No toman reservas: llegá temprano.", cost: "25 € por persona", mapQuery: "Taberna da Rua das Flores, Lisboa", lat: 38.7105, lng: -9.1428 },
-      { time: "15:30", kind: "paseo", place: "Praça do Comércio", durationMin: 60, description: "La gran plaza junto al Tajo y el Arco da Rua Augusta.", cost: "gratis", mapQuery: "Praça do Comércio, Lisboa", lat: 38.7075, lng: -9.1364 },
-      { time: "20:30", kind: "noche", place: "Casa de fado en Alfama", durationMin: 120, description: "Cena con fado en vivo en el barrio más antiguo.", tip: "Reservá con anticipación.", cost: "45 € por persona", booking: true, mapQuery: "Clube de Fado, Lisboa", lat: 38.7105, lng: -9.1290 },
+      { time: "09:30", kind: "visita", place: "Castillo de San Jorge", durationMin: 120, description: "Murallas y vistas de toda la ciudad.", tip: "Comprá la entrada online para evitar la fila.", booking: true, mapQuery: "Castelo de São Jorge, Lisboa", lat: 38.7139, lng: -9.1335,
+        alternatives: [{ place: "Miradouro da Graça", description: "Mirador gratuito con vista al castillo y al río.", mapQuery: "Miradouro da Graça, Lisboa", lat: 38.7163, lng: -9.1313 },
+          { place: "Museo de Artes Decorativas", description: "Palacio con azulejos y muebles antiguos, bajo techo.", mapQuery: "Museu de Artes Decorativas Portuguesas, Lisboa", lat: 38.7118, lng: -9.1308 }] },
+      { time: "12:00", kind: "paseo", place: "Mirador de Santa Luzia", durationMin: 30, description: "Uno de los miradores más lindos sobre Alfama y el río.", mapQuery: "Miradouro de Santa Luzia, Lisboa", lat: 38.7118, lng: -9.1301 },
+      { time: "13:00", kind: "comida", place: "Taberna da Rua das Flores", durationMin: 75, description: "Cocina portuguesa de mercado, platos para compartir.", tip: "No toman reservas: llegá temprano.", mapQuery: "Taberna da Rua das Flores, Lisboa", lat: 38.7105, lng: -9.1428 },
+      { time: "15:30", kind: "paseo", place: "Praça do Comércio", durationMin: 60, description: "La gran plaza junto al Tajo y el Arco da Rua Augusta.", mapQuery: "Praça do Comércio, Lisboa", lat: 38.7075, lng: -9.1364 },
+      { time: "20:30", kind: "noche", place: "Casa de fado en Alfama", durationMin: 120, description: "Cena con fado en vivo en el barrio más antiguo.", tip: "Reservá con anticipación.", booking: true, mapQuery: "Clube de Fado, Lisboa", lat: 38.7105, lng: -9.1290 },
     ] },
   { type: "day", number: 2, zone: "Belém", title: "Descubrimientos y pasteles", rainPlan: "Museo de los Coches y el MAAT (cubierto).",
     activities: [
-      { time: "09:30", kind: "visita", place: "Monasterio de los Jerónimos", durationMin: 90, description: "Obra maestra del estilo manuelino.", tip: "Llegá a la apertura: después hay mucha fila.", cost: "18 €", booking: true, mapQuery: "Mosteiro dos Jerónimos, Lisboa" },
-      { time: "11:15", kind: "comida", place: "Pastéis de Belém", durationMin: 30, description: "Los pasteles de nata originales desde 1837.", cost: "1,40 € c/u", mapQuery: "Pastéis de Belém, Lisboa" },
-      { time: "12:00", kind: "visita", place: "Torre de Belém", durationMin: 60, description: "Símbolo de la era de los descubrimientos, junto al río.", cost: "10 €", mapQuery: "Torre de Belém, Lisboa" },
-      { time: "16:00", kind: "paseo", place: "LX Factory", durationMin: 120, description: "Antigua fábrica con librerías, diseño y cafés.", cost: "gratis", mapQuery: "LX Factory, Lisboa" },
+      { time: "09:30", kind: "visita", place: "Monasterio de los Jerónimos", durationMin: 90, description: "Obra maestra del estilo manuelino.", tip: "Llegá a la apertura: después hay mucha fila.", booking: true, mapQuery: "Mosteiro dos Jerónimos, Lisboa" },
+      { time: "11:15", kind: "comida", place: "Pastéis de Belém", durationMin: 30, description: "Los pasteles de nata originales desde 1837.", mapQuery: "Pastéis de Belém, Lisboa" },
+      { time: "12:00", kind: "visita", place: "Torre de Belém", durationMin: 60, description: "Símbolo de la era de los descubrimientos, junto al río.", mapQuery: "Torre de Belém, Lisboa" },
+      { time: "16:00", kind: "paseo", place: "LX Factory", durationMin: 120, description: "Antigua fábrica con librerías, diseño y cafés.", mapQuery: "LX Factory, Lisboa" },
     ] },
 ];
 

@@ -97,7 +97,7 @@ export default function Planner() {
       )}
       {(!error || days.length > 0) && (
         <ItineraryView summary={summary} days={days} place={place}
-          onChange={(d) => { setDays(d); const last = store.get<Record<string, unknown>>("trip:last"); if (last) store.set("trip:last", { ...last, days: d }); }} loading={loading} totalDays={form.days} startDate={form.startDate || undefined} trip={{ startDate: form.startDate || undefined, days: form.days, travelers: form.travelers, kidsAges: form.kidsAges }}
+          onChange={(d) => { setDays(d); const last = store.get<Record<string, unknown>>("trip:last"); if (last) store.set("trip:last", { ...last, days: d }); }} loading={loading} totalDays={form.days} startDate={form.startDate || undefined}
           onEdit={() => { abort.current?.abort(); setView("form"); }}
           onNew={() => { abort.current?.abort(); setForm(EMPTY_FORM); setSummary(null); setPlace(null); setDays([]); store.set("trip:last", null); setView("form"); }} />
       )}

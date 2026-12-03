@@ -11,7 +11,7 @@ export function itineraryText(summary: Summary | null, days: Day[], withLinks = 
   for (const d of days) {
     out.push(`*Día ${d.number}${d.zone ? ` · ${d.zone}` : ""}*${d.title ? ` — ${d.title}` : ""}`);
     for (const a of d.activities) {
-      out.push(`${a.time} ${kindIcon(a.kind)} ${a.place}${a.cost ? ` (${a.cost})` : ""}`);
+      out.push(`${a.time} ${kindIcon(a.kind)} ${a.place}`);
       if (withLinks) out.push(`   ${mapsSearchUrl(a.mapQuery)}`);
     }
     if (d.rainPlan) out.push(`☔ Si llueve: ${d.rainPlan}`);

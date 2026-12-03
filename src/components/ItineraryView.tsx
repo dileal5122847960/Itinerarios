@@ -8,12 +8,12 @@ import { forecast, typicalWeather, describe, type DayWeather } from "@/lib/weath
 import { itineraryText, kindIcon } from "@/lib/share";
 import { LOADING_MESSAGES } from "./labels";
 import StaySection from "./StaySection";
-import type { StayTrip } from "@/lib/stay";
+import LodgingModal from "./LodgingModal";
 
 const DayMap = dynamic(() => import("./DayMap"), { ssr: false, loading: () => <div className="h-64 w-full animate-pulse rounded-2xl bg-slate-200 sm:h-80 dark:bg-slate-700" /> });
 
 type Props = {
-  summary: Summary | null; days: Day[]; place: Destination | null; loading: boolean; totalDays: number; startDate?: string; trip: StayTrip;
+  summary: Summary | null; days: Day[]; place: Destination | null; loading: boolean; totalDays: number; startDate?: string;
   onNew: () => void; onEdit: () => void; onChange: (days: Day[]) => void;
 };
 
@@ -28,8 +28,9 @@ const KIND_TINT: Record<string, string> = { visita: "bg-sky-50 dark:bg-slate-800
 const KIND_BG: Record<string, string> = { visita: "bg-sky-500", comida: "bg-orange-500", paseo: "bg-emerald-500", noche: "bg-indigo-500", descanso: "bg-amber-400", excursion: "bg-teal-600", compras: "bg-pink-500" };
 const fmtDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" });
 
-export default function ItineraryView({ summary, days, place, loading, totalDays, startDate, trip, onNew, onEdit, onChange }: Props) {
+export default function ItineraryView({ summary, days, place, loading, totalDays, startDate, onNew, onEdit, onChange }: Props) {
   const [tab, setTab] = useState(1);
+  const [lodging, setLodging] = useState<number | null>(null); // ventana de alojamiento (índice de zona)
   const [center, setCenter] = useState<LatLng | null>(null);
   const [coords, setCoords] = useState<Record<string, LatLng | null>>({});
   const [approx, setApprox] = useState<Record<string, boolean>>({}); // ubicados con las coordenadas de la IA
@@ -81,9 +82,9 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
       const acts = d.activities.map((a, i) => {
         if (i !== idx || !a.alternatives?.[altIdx]) return a;
         const alt = a.alternatives[altIdx];
-        const oldAsAlt = { place: a.place, description: a.description, cost: a.cost, mapQuery: a.mapQuery, lat: a.lat, lng: a.lng };
+        const oldAsAlt = { place: a.place, description: a.description, mapQuery: a.mapQuery, lat: a.lat, lng: a.lng };
         const rest = a.alternatives.filter((_, k) => k !== altIdx);
-        const next: Activity = { ...a, place: alt.place, description: alt.description, cost: alt.cost, mapQuery: alt.mapQuery, lat: alt.lat, lng: alt.lng, tip: undefined, booking: undefined, alternatives: [oldAsAlt, ...rest] };
+        const next: Activity = { ...a, place: alt.place, description: alt.description, mapQuery: alt.mapQuery, lat: alt.lat, lng: alt.lng, tip: undefined, booking: undefined, alternatives: [oldAsAlt, ...rest] };
         return next;
       });
       return { ...d, activities: acts };
@@ -125,7 +126,7 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
         <a className="rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-green-600/25 hover:brightness-110" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(share)}`}>🟢 WhatsApp</a>
         <button className="rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 backdrop-blur hover:bg-white/25" onClick={() => navigator.clipboard?.writeText(share).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); })}>{copied ? "✓ Copiado" : "📋 Copiar"}</button>
         <button className="rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 backdrop-blur hover:bg-white/25" onClick={() => window.print()}>📄 PDF</button>
-        <a className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-orange-600/25 hover:brightness-110" href="#alojamiento">🏨 Alojamiento</a>
+        {summary && <button className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-orange-600/25 hover:brightness-110" onClick={() => setLodging(0)}>🏨 Alojamiento</button>}
         <button className="rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 backdrop-blur hover:bg-white/25" onClick={onEdit}>✏️ Cambiar datos</button>
         <button className="rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 backdrop-blur hover:bg-white/25" onClick={onNew}>➕ Nuevo viaje</button>
       </div>
@@ -177,7 +178,7 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
                     <div className="flex items-start gap-3">
                       <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-black text-white shadow-md ${KIND_BG[a.kind] || "bg-teal-600"}`}>{i + 1}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-teal-700 dark:text-teal-300">{a.time} · {kindIcon(a.kind)} {Math.round(a.durationMin / 15) * 15 >= 60 ? `${Math.floor(a.durationMin / 60)} h${a.durationMin % 60 ? ` ${a.durationMin % 60} min` : ""}` : `${a.durationMin} min`}{a.cost ? ` · ${a.cost}` : ""}</p>
+                        <p className="text-sm font-semibold text-teal-700 dark:text-teal-300">{a.time} · {kindIcon(a.kind)} {Math.round(a.durationMin / 15) * 15 >= 60 ? `${Math.floor(a.durationMin / 60)} h${a.durationMin % 60 ? ` ${a.durationMin % 60} min` : ""}` : `${a.durationMin} min`}</p>
                         <h4 className="text-lg font-bold leading-tight">{a.place}</h4>
                         {a.description && <p className="mt-1 text-slate-600 dark:text-slate-300">{a.description}</p>}
                         {a.tip && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-100">💡 {a.tip}</p>}
@@ -198,7 +199,7 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
                             {a.alternatives.map((alt, k) => (
                               <li key={k} className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
                                 <div className="min-w-0 flex-1">
-                                  <b className="block text-slate-900 dark:text-white">{alt.place}{alt.cost ? <span className="font-normal text-slate-500"> · {alt.cost}</span> : null}</b>
+                                  <b className="block text-slate-900 dark:text-white">{alt.place}</b>
                                   {alt.description && <span className="text-sm text-slate-600 dark:text-slate-300">{alt.description}</span>}
                                 </div>
                                 <a className="text-xs font-semibold text-teal-700 hover:underline" target="_blank" rel="noopener" href={mapsSearchUrl(alt.mapQuery)}>📍 Mapa</a>
@@ -219,7 +220,9 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
         </section>
       )}
 
-      {summary && <div id="alojamiento" className="scroll-mt-4"><StaySection summary={summary} trip={trip} /></div>}
+      {summary && <div id="alojamiento" className="scroll-mt-4"><StaySection summary={summary} onOpen={setLodging} /></div>}
+
+      {summary && lodging !== null && <LodgingModal summary={summary} place={place} start={lodging} onClose={() => setLodging(null)} />}
 
       {/* Versión para imprimir / PDF: todos los días */}
       <div className="hidden whitespace-pre-wrap text-sm print:block">{itineraryText(summary, days, true)}</div>
