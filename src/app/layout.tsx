@@ -9,8 +9,8 @@ export const viewport: Viewport = { themeColor: "#0d9488" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className="h-full antialiased">
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html lang="es" className="antialiased">
+      <body className="flex min-h-screen flex-col">{children}</body>
     </html>
   );
 }

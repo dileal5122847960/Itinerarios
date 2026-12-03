@@ -2,8 +2,8 @@
 export function Logo({ small = false }: { small?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-2 font-extrabold tracking-tight ${small ? "text-xl" : "text-2xl"}`}>
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-teal-500 to-sky-600 text-lg text-white shadow-md shadow-teal-600/30">✈</span>
-      <span className="bg-gradient-to-r from-teal-700 to-sky-700 bg-clip-text text-transparent dark:from-teal-300 dark:to-sky-300">Itinerarios</span>
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-lg text-teal-600 shadow-lg shadow-black/20">✈</span>
+      <span className="text-white drop-shadow">Itinerarios</span>
     </span>
   );
 }
@@ -49,18 +49,18 @@ export default function Hero() {
     <section className="space-y-6">
       <Logo />
       <div className="space-y-3">
-        <h1 className="text-4xl font-black leading-[1.05] tracking-tight text-slate-900 sm:text-5xl dark:text-white">
+        <h1 className="text-4xl font-black leading-[1.05] tracking-tight text-white drop-shadow-md sm:text-5xl">
           Tu viaje,{" "}
-          <span className="bg-gradient-to-r from-teal-600 via-sky-600 to-orange-500 bg-clip-text text-transparent">hecho a tu medida</span>
+          <span className="bg-gradient-to-r from-amber-200 via-orange-300 to-pink-300 bg-clip-text text-transparent">hecho a tu medida</span>
         </h1>
-        <p className="text-lg text-slate-600 dark:text-slate-300">Contanos cómo viajás y te armamos un itinerario día por día, con horarios, mapa y consejos de quien conoce el lugar.</p>
+        <p className="text-lg text-white/90">Contanos cómo viajás y te armamos un itinerario día por día, con horarios, mapa y consejos de quien conoce el lugar.</p>
       </div>
       <Landscape />
       <ul className="hidden gap-3 sm:grid sm:grid-cols-2">
         {FEATURES.map(([icon, title, text]) => (
-          <li key={title} className="flex gap-3 rounded-2xl bg-white/60 p-3 shadow-sm ring-1 ring-white/70 backdrop-blur dark:bg-slate-800/50 dark:ring-slate-700">
+          <li key={title} className="flex gap-3 rounded-2xl bg-white/15 p-3 shadow-lg shadow-black/10 ring-1 ring-white/25 backdrop-blur">
             <span className="text-2xl">{icon}</span>
-            <span><b className="block text-sm text-slate-900 dark:text-white">{title}</b><span className="text-sm text-slate-600 dark:text-slate-300">{text}</span></span>
+            <span><b className="block text-sm text-white">{title}</b><span className="text-sm text-white/80">{text}</span></span>
           </li>
         ))}
       </ul>

@@ -9,26 +9,25 @@
 }
 @media (prefers-color-scheme: dark) { :root { --background: #07111f; --foreground: #e2e8f0; } }
 
-/* Fondo de cielo y atardecer con manchas de color difuminadas (en toda la página) */
+/* Fondo intenso de viaje: turquesa → azul → violeta → atardecer, con brillos suaves */
 body { color: var(--foreground); font-family: var(--font-sans); background: transparent; }
 html {
   min-height: 100%;
   background:
-    radial-gradient(60rem 40rem at -10% -10%, rgba(45, 212, 191, .35), transparent 60%),
-    radial-gradient(50rem 35rem at 110% 0%, rgba(56, 189, 248, .30), transparent 60%),
-    radial-gradient(55rem 40rem at 90% 110%, rgba(251, 146, 60, .28), transparent 60%),
-    radial-gradient(40rem 30rem at 0% 100%, rgba(244, 114, 182, .18), transparent 60%),
-    var(--background);
-  background-attachment: fixed;
+    radial-gradient(45rem 30rem at 8% 0%, rgba(94, 234, 212, .55), transparent 60%),
+    radial-gradient(40rem 28rem at 100% 15%, rgba(56, 189, 248, .45), transparent 60%),
+    radial-gradient(50rem 32rem at 85% 100%, rgba(251, 146, 60, .65), transparent 62%),
+    radial-gradient(38rem 26rem at 0% 95%, rgba(236, 72, 153, .40), transparent 60%),
+    linear-gradient(160deg, #0f766e 0%, #0369a1 38%, #4f46e5 70%, #7c3aed 100%);
+
 }
 @media (prefers-color-scheme: dark) {
   html {
     background:
-      radial-gradient(60rem 40rem at -10% -10%, rgba(13, 148, 136, .35), transparent 60%),
-      radial-gradient(50rem 35rem at 110% 0%, rgba(2, 132, 199, .30), transparent 60%),
-      radial-gradient(55rem 40rem at 90% 110%, rgba(194, 65, 12, .25), transparent 60%),
-      var(--background);
-    background-attachment: fixed;
+      radial-gradient(45rem 30rem at 8% 0%, rgba(13, 148, 136, .45), transparent 60%),
+      radial-gradient(50rem 32rem at 85% 100%, rgba(194, 65, 12, .45), transparent 62%),
+      linear-gradient(160deg, #042f2e 0%, #0c2a4a 45%, #1e1b4b 100%);
+
   }
 }
 @keyframes float { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-10px) rotate(-4deg); } }

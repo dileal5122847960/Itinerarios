@@ -79,7 +79,7 @@ export default function Planner() {
         <button onClick={() => { abort.current?.abort(); setView("form"); }} className="text-left"><Logo small /></button>
       </div>
       {error && (
-        <div className="rounded-2xl border border-rose-300 bg-rose-50 p-4 text-rose-800 dark:border-rose-700 dark:bg-rose-900/30 dark:text-rose-100">
+        <div className="rounded-2xl bg-white p-4 font-medium text-rose-700 shadow-xl">
           {error} <button className="ml-2 font-semibold underline" onClick={() => generate(form)}>Reintentar</button>
           <button className="ml-3 font-semibold underline" onClick={() => setView("form")}>Volver</button>
         </div>

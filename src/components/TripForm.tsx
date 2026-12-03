@@ -29,7 +29,7 @@ function Chips<T extends string>({ options, labels, value, onChange, multi = fal
           onClick={() => onChange(multi ? (isOn(o) ? (value as T[]).filter((x) => x !== o) : [...(value as T[]), o]) : o)}
           className={`rounded-full border px-3.5 py-2 text-sm font-medium transition active:scale-95 ${isOn(o)
             ? CHIP_ON[color]
-            : "border-slate-200 bg-white/80 text-slate-700 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"}`}>
+            : "border-white bg-white text-slate-700 shadow-sm hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"}`}>
           {labels[o] || o}
         </button>
       ))}
@@ -46,17 +46,18 @@ const Field = ({ label, hint, children }: { label: string; hint?: string; childr
     {children}
   </div>
 );
-const STEP_COLORS = ["from-teal-500 to-emerald-500", "from-sky-500 to-indigo-500", "from-orange-400 to-rose-500"];
+const STEP_COLORS = ["from-teal-500 to-emerald-500", "from-sky-500 to-indigo-500", "from-orange-400 to-pink-500"];
+const STEP_BODY = ["bg-teal-50 dark:bg-teal-950/70", "bg-sky-50 dark:bg-sky-950/70", "bg-orange-50 dark:bg-orange-950/60"];
 const Step = ({ n, title, subtitle, children }: { n: number; title: string; subtitle: string; children: React.ReactNode }) => (
-  <section className="space-y-5 rounded-3xl bg-white/85 p-5 shadow-xl shadow-slate-900/5 ring-1 ring-white backdrop-blur sm:p-6 dark:bg-slate-900/80 dark:ring-slate-700">
-    <header className="flex items-center gap-3">
-      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${STEP_COLORS[n - 1]} text-lg font-black text-white shadow-md`}>{n}</span>
-      <div><h2 className="text-lg font-bold text-slate-900 dark:text-white">{title}</h2><p className="text-sm text-slate-500 dark:text-slate-400">{subtitle}</p></div>
+  <section className={`overflow-hidden rounded-3xl shadow-2xl shadow-black/25 ${STEP_BODY[n - 1]}`}>
+    <header className={`flex items-center gap-3 bg-gradient-to-r ${STEP_COLORS[n - 1]} px-5 py-4 sm:px-6`}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/25 text-lg font-black text-white ring-1 ring-white/40">{n}</span>
+      <div><h2 className="text-lg font-bold text-white">{title}</h2><p className="text-sm text-white/85">{subtitle}</p></div>
     </header>
-    {children}
+    <div className="space-y-5 p-5 sm:p-6">{children}</div>
   </section>
 );
-const inputCls = "w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100";
+const inputCls = "w-full rounded-xl border border-white bg-white px-3 py-2.5 shadow-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100";
 
 export default function TripForm({ initial, onSubmit, busy }: { initial: FormValues; onSubmit: (v: FormValues) => void; busy: boolean }) {
   const [v, setV] = useState<FormValues>(initial);
@@ -79,9 +80,9 @@ export default function TripForm({ initial, onSubmit, busy }: { initial: FormVal
           </Field>
           <Field label="Días" hint="1 a 14">
             <div className="flex items-center gap-2">
-              <button type="button" aria-label="Menos días" className="h-11 w-11 rounded-xl bg-slate-100 text-xl font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200" onClick={() => set("days", Math.max(1, v.days - 1))}>−</button>
+              <button type="button" aria-label="Menos días" className="h-11 w-11 rounded-xl bg-white text-xl font-bold text-teal-700 shadow-sm hover:bg-teal-100 dark:bg-slate-800 dark:text-slate-200" onClick={() => set("days", Math.max(1, v.days - 1))}>−</button>
               <span className="w-10 text-center text-2xl font-black text-teal-700 dark:text-teal-300">{v.days}</span>
-              <button type="button" aria-label="Más días" className="h-11 w-11 rounded-xl bg-slate-100 text-xl font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200" onClick={() => set("days", Math.min(14, v.days + 1))}>+</button>
+              <button type="button" aria-label="Más días" className="h-11 w-11 rounded-xl bg-white text-xl font-bold text-teal-700 shadow-sm hover:bg-teal-100 dark:bg-slate-800 dark:text-slate-200" onClick={() => set("days", Math.min(14, v.days + 1))}>+</button>
             </div>
           </Field>
         </div>
@@ -128,8 +129,8 @@ export default function TripForm({ initial, onSubmit, busy }: { initial: FormVal
             onChange={(e) => set("notes", e.target.value)} />
         </Field>
       </Step>
-      {err && <p className="text-sm font-medium text-rose-600">{err}</p>}
-      <button disabled={busy} className="sticky bottom-3 w-full rounded-2xl bg-gradient-to-r from-teal-600 via-sky-600 to-orange-500 px-6 py-4 text-lg font-extrabold text-white shadow-xl shadow-sky-600/30 transition hover:scale-[1.01] hover:brightness-110 active:scale-[.99] disabled:opacity-60">
+      {err && <p className="rounded-xl bg-rose-600 px-3 py-2 text-sm font-semibold text-white shadow">{err}</p>}
+      <button disabled={busy} className="sticky bottom-3 w-full rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 px-6 py-4 text-lg font-extrabold text-white shadow-2xl shadow-black/30 transition hover:scale-[1.01] hover:brightness-110 active:scale-[.99] disabled:opacity-60">
         {busy ? "Armando tu viaje…" : "✨ Armar mi itinerario"}
       </button>
     </form>
