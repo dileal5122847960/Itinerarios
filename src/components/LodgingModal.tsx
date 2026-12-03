@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Destination, Summary } from "@/lib/types";
-import { geocodePlace } from "@/lib/geo";
+import { geocodePlace, distanceKm } from "@/lib/geo";
 import { searchLodging, KIND_LABEL, type Lodging, type LodgingKind } from "@/lib/lodging";
 
 const LodgingMap = dynamic(() => import("./LodgingMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-slate-200 dark:bg-slate-700" /> });
@@ -45,8 +45,19 @@ export default function LodgingModal({ summary, place, start, onClose }: {
   useEffect(() => {
     const ac = new AbortController();
     (async () => {
-      let c = area.lat != null && area.lng != null ? { lat: area.lat, lng: area.lng } : null;
-      if (!c && area.radiusM < 4000) c = (await geocodePlace(`${area.name}, ${city}`, place).catch(() => null)) || null;
+      let c: { lat: number; lng: number } | null = null;
+      if (area.radiusM < 4000) {
+        // «Km 8 (Playa Bonita)» → se prueba «Km 8 (Playa Bonita)», «Playa Bonita» y «Km 8»
+        const town = city.split(",")[0];
+        const names = [area.name, ...(area.name.match(/\(([^)]+)\)/)?.slice(1) || []), area.name.replace(/\s*\([^)]*\)/, "")]
+          .map((x) => x.trim()).filter((x, i, arr) => x && arr.indexOf(x) === i);
+        for (const n of names) {
+          c = (await geocodePlace(`${n}, ${town}`, place).catch(() => null)) || null;
+          if (c) break;
+        }
+        // La IA a veces da coordenadas imprecisas (en el agua, en otro barrio): solo si nada más sirvió y está cerca
+        if (!c && area.lat != null && area.lng != null && (!place || distanceKm(place, { lat: area.lat, lng: area.lng }) < 40)) c = { lat: area.lat, lng: area.lng };
+      }
       if (!c && place) c = { lat: place.lat, lng: place.lng };
       if (ac.signal.aborted) return;
       if (!c) { setErr(true); return; }
