@@ -62,3 +62,17 @@ en español. Es el segundo proyecto del dueño (el primero, ChamuFlac, está en 
   incluir `https://itinerarios-pied.vercel.app/**` y `http://localhost:3000/**`.
 - Guardado automático al terminar de generar y al cambiar (alternativas); al ingresar se guarda el viaje en pantalla.
 - Orden pedido por el dueño: 1) cuentas ✔ 2) enlace para compartir 3) editar el itinerario 4) varias ciudades.
+
+## ⏸ Pausa del 03-12-2026 (para retomar)
+
+- **Publicado en main** (0f72321): carrusel Commons, sin precios, alojamiento propio (OpenStreetMap vía `/api/lodging`),
+  colores océano y coral, «Ver en el mapa», lector tolerante de la IA, lista de destinos completa.
+- **En la rama `base`, SIN publicar** (f3291e0): cuentas con Google + «Mis viajes». Antes de publicar, el dueño debe:
+  1) ejecutar `supabase/migrations/0001_viajes.sql` en Supabase → SQL Editor;
+  2) agregar en Auth → URL Configuration → Redirect URLs: `https://itinerarios-pied.vercel.app/**` y `http://localhost:3000/**`
+     (sin cambiar la Site URL, que es la de ChamuFlac).
+  Después: probar la tabla real, pedir «sí, publica en main».
+- **Siguiente:** 2) enlace para compartir (página `/v/<share_id>` con vista previa; usa `itin_shared_trip`), 3) editar el
+  itinerario, 4) varias ciudades.
+- **Pendiente de respuesta del dueño:** ¿sacar también el enlace de compartir por WhatsApp? Confirmar en la web publicada
+  Bariloche (alojamiento con datos reales, zonas bien ubicadas) y que no vuelva el error «(código: FORMATO)».
