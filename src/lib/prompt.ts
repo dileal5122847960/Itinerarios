@@ -4,6 +4,7 @@
  * lugares inventados, cruzar la ciudad varias veces el mismo día, horarios imposibles.
  */
 import type { TripRequest } from "./types";
+import type { Place } from "./places";
 
 const LABELS: Record<string, string> = {
   solo: "una persona sola", pareja: "una pareja", familia: "una familia", amigos: "un grupo de amigos",
@@ -35,9 +36,9 @@ Línea 1 (resumen): {"type":"summary","destination":"Ciudad, País","country":"P
 Luego una línea por día: {"type":"day","number":1,"date":"YYYY-MM-DD o null","zone":"barrio o zona principal","title":"título corto del día","rainPlan":"alternativa bajo techo","activities":[{"time":"09:30","kind":"visita|comida|paseo|noche|descanso|excursion|compras","place":"nombre real","durationMin":90,"description":"1 o 2 frases útiles","tip":"consejo","cost":"15 €","booking":true,"mapQuery":"Nombre del lugar, Ciudad"}]}
 Incluye almuerzo y cena como actividades "comida" (adaptadas a la dieta). Escribe los textos en el idioma indicado.`;
 
-export function buildPrompt(r: TripRequest): string {
+export function buildPrompt(r: TripRequest, place?: Place): string {
   const lines = [
-    `Destino: ${r.destination}`,
+    place ? `Destino: ${place.label} (coordenadas ${place.lat.toFixed(3)}, ${place.lng.toFixed(3)}). Es este lugar exacto, no otro con el mismo nombre.` : `Destino: ${r.destination}`,
     `Cantidad de días: ${r.days}`,
     r.startDate ? `Fecha de inicio: ${r.startDate} (usa fechas reales en "date" y ten en cuenta el día de la semana: cierres de museos, mercados que abren ciertos días)` : `Sin fechas definidas ("date": null)`,
     `Viajan: ${L(r.travelers)}${r.travelers === "familia" && r.kidsAges ? ` (edades de los chicos: ${r.kidsAges})` : ""}`,

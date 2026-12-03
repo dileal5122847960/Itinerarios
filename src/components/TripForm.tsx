@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { TripRequest } from "@/lib/types";
 import { INTERESTS, RESTRICTIONS, TRAVELERS, PACES, BUDGETS, SCHEDULES } from "@/lib/types";
+import DestinationInput from "./DestinationInput";
 import { TRAVELER_LABELS, PACE_LABELS, PACE_HINTS, BUDGET_LABELS, SCHEDULE_LABELS, INTEREST_LABELS, RESTRICTION_LABELS } from "./labels";
 
 export type FormValues = Omit<TripRequest, "lang">;
@@ -74,8 +75,7 @@ export default function TripForm({ initial, onSubmit, busy }: { initial: FormVal
       <Step n={1} title="El viaje" subtitle="A dónde, cuántos días y cuándo">
         <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
           <Field label="¿A dónde vas?">
-            <input className={inputCls + " text-lg"} value={v.destination} maxLength={80} placeholder="Lisboa · Bariloche · Japón…"
-              onChange={(e) => set("destination", e.target.value)} />
+            <DestinationInput className={inputCls + " text-lg"} value={v.destination} onChange={(x) => set("destination", x)} />
           </Field>
           <Field label="Días" hint="1 a 14">
             <div className="flex items-center gap-2">

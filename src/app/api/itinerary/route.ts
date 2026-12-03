@@ -6,6 +6,7 @@
 import { TripRequestSchema, SummarySchema, DaySchema, type StreamEvent } from "@/lib/types";
 import { getProvider, AIError } from "@/lib/ai";
 import { SYSTEM, buildPrompt } from "@/lib/prompt";
+import { verifyDestination } from "@/lib/places";
 
 const WINDOW_MS = 60 * 60 * 1000;
 const MAX_PER_WINDOW = Number(process.env.RATE_LIMIT_PER_HOUR || 6);
@@ -43,6 +44,10 @@ export async function POST(request: Request) {
   const ip = (request.headers.get("x-forwarded-for") || "local").split(",")[0].trim();
   if (!allowed(ip)) return Response.json({ error: "Llegaste al límite de itinerarios por hora. Probá de nuevo más tarde." }, { status: 429 });
 
+  // El destino tiene que existir (sin esto, la IA inventa uno). No se gasta cupo de la IA.
+  const place = await verifyDestination(parsed.data.destination, parsed.data.lang);
+  if (place === null) return Response.json({ error: `No encontramos «${parsed.data.destination}». Escribí una ciudad, región o país y elegilo de la lista.` }, { status: 422 });
+
   const provider = getProvider();
   const enc = new TextEncoder();
   const ctrl = new AbortController();
@@ -54,7 +59,7 @@ export async function POST(request: Request) {
       let buf = "";
       let days = 0;
       try {
-        for await (const chunk of provider.stream({ system: SYSTEM, prompt: buildPrompt(parsed.data), signal: ctrl.signal })) {
+        for await (const chunk of provider.stream({ system: SYSTEM, prompt: buildPrompt(parsed.data, place || undefined), signal: ctrl.signal })) {
           buf += chunk;
           let i;
           while ((i = buf.indexOf("\n")) >= 0) {
