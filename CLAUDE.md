@@ -45,7 +45,8 @@ en español. Es el segundo proyecto del dueño (el primero, ChamuFlac, está en 
   `LodgingModal` (ventana propia, portal en body) lista hoteles/hostels/casas/departamentos/moteles reales de
   OpenStreetMap (`src/lib/lodging.ts`, Overpass, sin precios ni disponibilidad) con filtros y mapa. Para precios y reservas
   haría falta un proveedor con convenio (Booking/Expedia/Hotelbeds): cambiar solo `lodging.ts`.
-- Mapas sin enlaces (atribución «© OpenStreetMap» en texto).
+- **Sin enlaces a sitios ajenos** (solo queda compartir por WhatsApp): «📍 Ver en el mapa» marca el lugar en el mapa de la
+  pantalla (`MapFocus` en DayMap; alternativas incluidas; «↩ Ver todo el día»). Mapas con atribución «© OpenStreetMap» en texto.
 - **Colores (03-12-2026):** paleta A «Océano y coral» elegida por el dueño: fondo azul marino, encabezados `--head`,
   UN solo acento coral `--accent` (botones, selecciones, horas), tarjetas claras. Todo con variables en `globals.css`
   (hay paletas B y C de reserva con `<html data-palette="b|c">`). No volver a mezclar muchos colores.

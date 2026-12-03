@@ -3,11 +3,12 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import type { Activity, Day, Destination, Summary } from "@/lib/types";
-import { geocodeDestination, geocodePlace, distanceKm, travelLabel, mapsSearchUrl, mapsRouteUrl, type LatLng } from "@/lib/geo";
+import { geocodeDestination, geocodePlace, distanceKm, travelLabel, type LatLng } from "@/lib/geo";
 import { forecast, typicalWeather, describe, type DayWeather } from "@/lib/weather";
 import { itineraryText, kindIcon } from "@/lib/share";
 import { LOADING_MESSAGES } from "./labels";
 import StaySection from "./StaySection";
+import type { MapFocus } from "./DayMap";
 import LodgingModal from "./LodgingModal";
 
 const DayMap = dynamic(() => import("./DayMap"), { ssr: false, loading: () => <div className="h-64 w-full animate-pulse rounded-2xl bg-slate-200 sm:h-80 dark:bg-slate-700" /> });
@@ -29,6 +30,8 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
   const [tab, setTab] = useState(1);
   const [lodging, setLodging] = useState<number | null>(null); // ventana de alojamiento (índice de zona)
   const [center, setCenter] = useState<LatLng | null>(null);
+  const [focus, setFocus] = useState<(MapFocus & { day: number }) | null>(null); // lugar marcado en el mapa
+  const [notFound, setNotFound] = useState<string | null>(null);
   const [coords, setCoords] = useState<Record<string, LatLng | null>>({});
   const [approx, setApprox] = useState<Record<string, boolean>>({}); // ubicados con las coordenadas de la IA
   const [altOpen, setAltOpen] = useState<string | null>(null);
@@ -70,6 +73,16 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
 
   const day = days.find((d) => d.number === tab) || days[0];
   const points = useMemo(() => (day ? day.activities.map((a, i) => ({ n: i + 1, label: a.place, c: coords[a.mapQuery] })).filter((p) => p.c).map((p) => ({ n: p.n, label: p.label, lat: p.c!.lat, lng: p.c!.lng })) : []), [day, coords]);
+  /** Marca un lugar en el mapa de la pantalla (y lo lleva a la vista en el celular). */
+  async function showOnMap(dayN: number, q: string, label: string, ai: { lat?: number; lng?: number }, n?: number) {
+    setNotFound(null);
+    let c: LatLng | null | undefined = coords[q] || (ai.lat != null && ai.lng != null ? { lat: ai.lat, lng: ai.lng } : null);
+    if (!c) c = await geocodePlace(q, center).catch(() => null);
+    if (!c) { setNotFound(label); return; }
+    const at = c;
+    setFocus((prev) => ({ ...at, label, n, day: dayN, at: (prev?.at ?? 0) + 1 }));
+    if (!window.matchMedia("(min-width: 1024px)").matches) document.getElementById("day-map")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
   const share = itineraryText(summary, days);
 
   /** Cambiar una actividad por una de sus alternativas (la original pasa a ser alternativa). */
@@ -160,9 +173,10 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
           )}
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <div className="space-y-3 lg:sticky lg:top-6 lg:order-2">
-            <div className="overflow-hidden rounded-3xl shadow-xl ring-4 ring-white/80 dark:ring-slate-800"><DayMap points={points} center={center} /></div>
+            <div id="day-map" className="overflow-hidden rounded-3xl shadow-xl ring-4 ring-white/80 dark:ring-slate-800"><DayMap points={points} center={center} focus={focus && focus.day === day.number ? focus : null} /></div>
+            {focus && focus.day === day.number && <button type="button" onClick={() => setFocus(null)} className="w-full rounded-2xl bg-white px-4 py-2.5 text-sm font-bold text-[var(--head)] shadow-lg hover:bg-slate-100">↩ Ver todo el día</button>}
+            {notFound && <p className="rounded-xl bg-white/90 px-3 py-2 text-center text-sm text-slate-700 shadow">No encontramos «{notFound}» en el mapa.</p>}
             <p className="text-center text-xs text-white/85">🗺️ Recorrido del día: los números siguen el orden de las actividades{Object.keys(approx).length ? " · algunas ubicaciones son aproximadas" : ""}.</p>
-            <a className="flex items-center justify-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-bold text-[var(--head)] shadow-lg hover:bg-slate-100" target="_blank" rel="noopener" href={mapsRouteUrl(day.activities.map((a) => a.mapQuery))}>🗺️ Abrir la ruta del día en Google Maps</a>
           </div>
           <ol className="space-y-3 lg:order-1">
             {day.activities.map((a, i) => {
@@ -180,7 +194,7 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
                         {a.description && <p className="mt-1 text-slate-600 dark:text-slate-300">{a.description}</p>}
                         {a.tip && <p className="mt-2 rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700 dark:bg-slate-700 dark:text-slate-100">💡 {a.tip}</p>}
                         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-                          <a className="font-semibold text-[var(--head)] hover:underline dark:text-slate-200" target="_blank" rel="noopener" href={mapsSearchUrl(a.mapQuery)}>📍 Ver en Google Maps</a>
+                          <button type="button" onClick={() => showOnMap(day.number, a.mapQuery, a.place, a, i + 1)} className="font-semibold text-[var(--head)] hover:underline dark:text-slate-200">📍 Ver en el mapa</button>
                           {a.booking && <span className="rounded-full bg-[var(--accent)]/10 px-2 py-0.5 text-xs font-semibold text-[var(--accent-text)]">Conviene reservar</span>}
                           {a.alternatives?.length ? (
                             <button type="button" onClick={() => setAltOpen(altOpen === `${day.number}-${i}` ? null : `${day.number}-${i}`)}
@@ -199,7 +213,7 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
                                   <b className="block text-slate-900 dark:text-white">{alt.place}</b>
                                   {alt.description && <span className="text-sm text-slate-600 dark:text-slate-300">{alt.description}</span>}
                                 </div>
-                                <a className="text-xs font-semibold text-[var(--head)] hover:underline" target="_blank" rel="noopener" href={mapsSearchUrl(alt.mapQuery)}>📍 Mapa</a>
+                                <button type="button" onClick={() => showOnMap(day.number, alt.mapQuery, alt.place, alt)} className="text-xs font-semibold text-[var(--head)] hover:underline">📍 Ver en el mapa</button>
                                 <button type="button" onClick={() => swap(day.number, i, k)} className="rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-bold text-[var(--accent-ink)] shadow hover:brightness-110">Elegir esta</button>
                               </li>
                             ))}
@@ -222,7 +236,7 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
       {summary && lodging !== null && <LodgingModal summary={summary} place={place} start={lodging} onClose={() => setLodging(null)} />}
 
       {/* Versión para imprimir / PDF: todos los días */}
-      <div className="hidden whitespace-pre-wrap text-sm print:block">{itineraryText(summary, days, true)}</div>
+      <div className="hidden whitespace-pre-wrap text-sm print:block">{itineraryText(summary, days)}</div>
       {loading && <p className="text-center text-sm font-medium text-white/90 print:hidden">Armando los días que faltan…</p>}
       {!loading && days.length < totalDays && (
         <p className="rounded-2xl bg-amber-100 p-3 text-center text-sm font-medium text-amber-900 shadow-lg print:hidden">

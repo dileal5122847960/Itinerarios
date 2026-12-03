@@ -56,14 +56,3 @@ export function travelLabel(km: number): { text: string; walk: boolean } {
   if (street < 1.6) return { text: `${Math.max(1, Math.round((street / 4.5) * 60))} min a pie`, walk: true };
   return { text: `${street.toFixed(1).replace(".", ",")} km · transporte (~${Math.round((street / 18) * 60) + 5} min)`, walk: false };
 }
-
-export const mapsSearchUrl = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
-
-/** Ruta del día en Google Maps con todas las paradas (máx. 9 intermedias). */
-export function mapsRouteUrl(queries: string[]) {
-  if (queries.length < 2) return mapsSearchUrl(queries[0] || "");
-  const [origin, ...rest] = queries;
-  const destination = rest.pop()!;
-  const waypoints = rest.slice(0, 9).join("|");
-  return `https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}${waypoints ? `&waypoints=${encodeURIComponent(waypoints)}` : ""}`;
-}
