@@ -1,0 +1,38 @@
+# Itinerarios — notas del proyecto
+
+Generador de **itinerarios de viaje hiper-personalizados**. El dueño habla **español (Argentina, GMT-3)**: responder siempre
+en español. Es el segundo proyecto del dueño (el primero, ChamuFlac, está en pausa en `dileal5122847960/chat-irc`).
+
+@AGENTS.md
+
+## Decisiones del dueño (03-12-2026)
+- Stack: **Next.js 16 (App Router) + React 19 + Tailwind 4 + TypeScript**. Ojo: esta versión de Next es nueva
+  (leer `node_modules/next/dist/docs/` antes de usar APIs). `cacheComponents` activo: nada de `Date`/`Math.random` al
+  renderizar en el servidor (va en `useEffect`).
+- **IA gratuita para empezar y cambiable después**: `src/lib/ai/` (interfaz `AIProvider`). Hoy: Gemini (Google AI Studio,
+  `GEMINI_API_KEY`, modelo `GEMINI_MODEL`, por defecto `gemini-flash-lite-latest`) y `mock` (ejemplo sin IA, para probar).
+  Cupo gratis incierto (20–500 pedidos/día según modelo): **un solo pedido por itinerario**.
+- Reutilizar lo que ya hay del dueño: Supabase (cuentas, datos, captcha Turnstile), Vercel, Firebase, GitHub Actions,
+  Capacitor/Electron para apps. Vercel Hobby no permite uso comercial (al cobrar: Pro o Cloudflare).
+
+## Cómo funciona
+- `POST /api/itinerary` (`src/app/api/itinerary/route.ts`): valida con zod (`src/lib/types.ts`), límite por IP en memoria,
+  pide a la IA **JSON Lines** (1 línea resumen + 1 por día, `src/lib/prompt.ts`) y reenvía al navegador en **NDJSON**
+  a medida que llega cada día.
+- Navegador (`src/components/`): `Planner` (flujo, guarda el último viaje en localStorage), `TripForm`, `ItineraryView`
+  (pestañas por día, tarjetas con horario, traslado estimado, consejo, Google Maps, plan B resaltado si llueve, compartir
+  WhatsApp/copiar/PDF por impresión), `DayMap` (Leaflet + OpenStreetMap, solo en el navegador).
+- Datos gratis en el navegador (`src/lib/geo.ts`, `weather.ts`): destino con Open-Meteo Geocoding; lugares con Photon
+  (OpenStreetMap; «⚠️ sin verificar» si no existe); clima Open-Meteo (pronóstico ≤16 días); traslados por distancia.
+
+## Forma de trabajar
+- `npm run dev` / `npm run build` / `npm run lint`. Probar con `AI_PROVIDER=mock` (el entorno de Claude no llega a Google,
+  OpenStreetMap ni Open-Meteo: el mapa y el clima solo se ven en la web publicada o en la PC del dueño).
+- Secretos solo en Vercel (Environment Variables) o `.env.local` (ignorado por git). Nunca en el código ni en el chat.
+- Commits con autor `Claude <noreply@anthropic.com>`. Publicar en `main` solo con el «sí» explícito del dueño.
+
+## Próximas etapas (propuestas)
+1. Publicar en Vercel con la clave de Gemini; probar con destinos reales.
+2. Editar por partes («cambiá esta actividad», «rehacé el día 2»), cuentas y viajes guardados (Supabase), calendario .ics.
+3. Viajes en grupo con votación, enlaces públicos con vista previa (SEO), afiliados, app Android con modo sin conexión.
+4. Idiomas (es, en, pt, fr, it), plan premium y cobro.

@@ -1,0 +1,40 @@
+/*
+ * Clima con Open-Meteo (gratis, sin clave). Hay pronóstico real hasta 16 días adelante;
+ * si el viaje es más lejos, no se muestra (más adelante: clima típico de la época).
+ */
+import type { LatLng } from "./geo";
+
+export type DayWeather = { date: string; code: number; max: number; min: number; rain: number };
+
+export async function forecast(at: LatLng, startDate: string, days: number): Promise<Map<string, DayWeather>> {
+  const out = new Map<string, DayWeather>();
+  const start = new Date(startDate + "T12:00:00");
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const last = new Date(start); last.setDate(start.getDate() + days - 1);
+  const limit = new Date(today); limit.setDate(today.getDate() + 15);
+  if (last < today || start > limit) return out;
+  const from = start < today ? today : start;
+  const to = last > limit ? limit : last;
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at.lat}&longitude=${at.lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&start_date=${iso(from)}&end_date=${iso(to)}`);
+    const j = await r.json();
+    const d = j?.daily;
+    (d?.time || []).forEach((date: string, i: number) => out.set(date, { date, code: d.weather_code[i], max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), rain: d.precipitation_probability_max?.[i] ?? 0 }));
+  } catch { /* sin clima */ }
+  return out;
+}
+
+/** Ícono y texto según el código WMO. */
+export function describe(code: number): { icon: string; text: string; wet: boolean } {
+  if (code === 0) return { icon: "☀️", text: "Despejado", wet: false };
+  if (code <= 2) return { icon: "🌤️", text: "Algo nublado", wet: false };
+  if (code === 3) return { icon: "☁️", text: "Nublado", wet: false };
+  if (code <= 48) return { icon: "🌫️", text: "Niebla", wet: false };
+  if (code <= 57) return { icon: "🌦️", text: "Llovizna", wet: true };
+  if (code <= 67) return { icon: "🌧️", text: "Lluvia", wet: true };
+  if (code <= 77) return { icon: "🌨️", text: "Nieve", wet: true };
+  if (code <= 82) return { icon: "🌧️", text: "Chaparrones", wet: true };
+  if (code <= 86) return { icon: "🌨️", text: "Nevadas", wet: true };
+  return { icon: "⛈️", text: "Tormenta", wet: true };
+}

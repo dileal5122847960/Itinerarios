@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/* Fuentes del sistema (sin descargar nada de Google al compilar) */
+:root { --background: #f8fafc; --foreground: #0f172a; }
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root { --background: #0b1220; --foreground: #e2e8f0; } }
+body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+@media print { body { background: #fff; color: #000; } }
