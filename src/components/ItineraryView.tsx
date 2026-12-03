@@ -17,6 +17,9 @@ function dateOf(startDate: string | undefined, n: number) {
   const d = new Date(startDate + "T12:00:00"); d.setDate(d.getDate() + n - 1);
   return d.toISOString().slice(0, 10);
 }
+// Color por tipo de actividad
+const KIND_BORDER: Record<string, string> = { visita: "border-sky-500", comida: "border-orange-500", paseo: "border-emerald-500", noche: "border-indigo-500", descanso: "border-amber-400", excursion: "border-teal-600", compras: "border-pink-500" };
+const KIND_BG: Record<string, string> = { visita: "bg-sky-500", comida: "bg-orange-500", paseo: "bg-emerald-500", noche: "bg-indigo-500", descanso: "bg-amber-400", excursion: "bg-teal-600", compras: "bg-pink-500" };
 const fmtDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" });
 
 export default function ItineraryView({ summary, days, loading, totalDays, startDate, onNew, onEdit }: Props) {
@@ -77,16 +80,19 @@ export default function ItineraryView({ summary, days, loading, totalDays, start
   return (
     <div className="space-y-5 print:space-y-3">
       {summary && (
-        <section className="rounded-3xl bg-gradient-to-br from-teal-600 to-sky-700 p-6 text-white shadow-lg print:bg-none print:p-0 print:text-black print:shadow-none">
-          <h2 className="text-2xl font-extrabold">✈️ {summary.destination}</h2>
-          <p className="mt-2 text-teal-50 print:text-slate-700">{summary.summary}</p>
-          {summary.tips.length > 0 && <ul className="mt-3 space-y-1 text-sm text-teal-50 print:text-slate-700">{summary.tips.map((t, i) => <li key={i}>💡 {t}</li>)}</ul>}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-600 via-sky-600 to-indigo-600 p-6 text-white shadow-2xl shadow-sky-700/30 sm:p-8 print:bg-none print:p-0 print:text-black print:shadow-none">
+          <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-orange-400/40 blur-2xl print:hidden" />
+          <span aria-hidden className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-teal-300/30 blur-2xl print:hidden" />
+          <p className="relative text-sm font-semibold uppercase tracking-widest text-teal-100 print:hidden">Tu viaje · {totalDays} {totalDays === 1 ? "día" : "días"}</p>
+          <h2 className="relative text-3xl font-black sm:text-4xl">✈️ {summary.destination}</h2>
+          <p className="relative mt-2 max-w-3xl text-teal-50 print:text-slate-700">{summary.summary}</p>
+          {summary.tips.length > 0 && <ul className="relative mt-4 grid gap-2 text-sm text-white sm:grid-cols-2 print:text-slate-700">{summary.tips.map((t, i) => <li key={i} className="rounded-xl bg-white/15 px-3 py-2 backdrop-blur">💡 {t}</li>)}</ul>}
         </section>
       )}
 
       {/* Compartir */}
       <div className="flex flex-wrap gap-2 print:hidden">
-        <a className="rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold text-white" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(share)}`}>🟢 WhatsApp</a>
+        <a className="rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-green-600/25 hover:brightness-110" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(share)}`}>🟢 WhatsApp</a>
         <button className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold dark:border-slate-600" onClick={() => navigator.clipboard?.writeText(share).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); })}>{copied ? "✓ Copiado" : "📋 Copiar"}</button>
         <button className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold dark:border-slate-600" onClick={() => window.print()}>📄 PDF</button>
         <button className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold dark:border-slate-600" onClick={onEdit}>✏️ Cambiar datos</button>
@@ -99,7 +105,7 @@ export default function ItineraryView({ summary, days, loading, totalDays, start
           const ready = days.some((d) => d.number === n);
           return (
             <button key={n} disabled={!ready} onClick={() => setTab(n)}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${(day?.number === n) ? "bg-teal-600 text-white" : ready ? "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200" : "bg-slate-50 text-slate-400 dark:bg-slate-900"}`}>
+              className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-bold transition ${(day?.number === n) ? "bg-gradient-to-r from-teal-600 to-sky-600 text-white shadow-md shadow-teal-600/30" : ready ? "bg-white/80 text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-white dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700" : "bg-white/40 text-slate-400 dark:bg-slate-900"}`}>
               Día {n}{!ready && loading ? " …" : ""}
             </button>
           );
@@ -118,18 +124,21 @@ export default function ItineraryView({ summary, days, loading, totalDays, start
           {rainy && day.rainPlan && (
             <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100">☔ <b>Se anuncia lluvia:</b> {day.rainPlan}</div>
           )}
-          <DayMap points={points} center={center} />
-          <a className="inline-block text-sm font-semibold text-teal-700 hover:underline dark:text-teal-300" target="_blank" rel="noopener" href={mapsRouteUrl(day.activities.map((a) => a.mapQuery))}>🗺️ Abrir la ruta del día en Google Maps</a>
-          <ol className="space-y-3">
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <div className="space-y-3 lg:sticky lg:top-6 lg:order-2">
+            <div className="overflow-hidden rounded-3xl shadow-xl ring-4 ring-white/80 dark:ring-slate-800"><DayMap points={points} center={center} /></div>
+            <a className="flex items-center justify-center gap-2 rounded-2xl bg-white/80 px-4 py-2.5 text-sm font-bold text-teal-700 shadow-sm ring-1 ring-slate-200 hover:bg-white dark:bg-slate-800 dark:text-teal-300 dark:ring-slate-700" target="_blank" rel="noopener" href={mapsRouteUrl(day.activities.map((a) => a.mapQuery))}>🗺️ Abrir la ruta del día en Google Maps</a>
+          </div>
+          <ol className="space-y-3 lg:order-1">
             {day.activities.map((a, i) => {
               const prev = i ? coords[day.activities[i - 1].mapQuery] : null, here = coords[a.mapQuery];
               const tr = prev && here ? travelLabel(distanceKm(prev, here)) : null;
               return (
                 <li key={i}>
                   {tr && <p className="ml-6 border-l-2 border-dashed border-slate-300 py-1 pl-4 text-xs text-slate-500 dark:border-slate-600">{tr.walk ? "🚶" : "🚇"} {tr.text}</p>}
-                  <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                  <article className={`rounded-2xl border-l-4 bg-white/90 p-4 shadow-lg shadow-slate-900/5 ring-1 ring-white backdrop-blur transition hover:-translate-y-0.5 hover:shadow-xl dark:bg-slate-800/90 dark:ring-slate-700 ${KIND_BORDER[a.kind] || "border-teal-500"}`}>
                     <div className="flex items-start gap-3">
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teal-600 text-sm font-bold text-white">{i + 1}</span>
+                      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-black text-white shadow-md ${KIND_BG[a.kind] || "bg-teal-600"}`}>{i + 1}</span>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold text-teal-700 dark:text-teal-300">{a.time} · {kindIcon(a.kind)} {Math.round(a.durationMin / 15) * 15 >= 60 ? `${Math.floor(a.durationMin / 60)} h${a.durationMin % 60 ? ` ${a.durationMin % 60} min` : ""}` : `${a.durationMin} min`}{a.cost ? ` · ${a.cost}` : ""}</p>
                         <h4 className="text-lg font-bold leading-tight">{a.place}</h4>
@@ -147,6 +156,7 @@ export default function ItineraryView({ summary, days, loading, totalDays, start
               );
             })}
           </ol>
+          </div>
           {!rainy && day.rainPlan && <p className="text-sm text-slate-500">☔ <b>Plan B si llueve:</b> {day.rainPlan}</p>}
         </section>
       )}

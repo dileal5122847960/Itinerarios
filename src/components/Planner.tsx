@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Day, StreamEvent, Summary } from "@/lib/types";
 import TripForm, { EMPTY_FORM, type FormValues } from "./TripForm";
 import ItineraryView from "./ItineraryView";
+import Hero, { Logo } from "./Hero";
 
 const store = {
   get<T>(k: string): T | null { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : null; } catch { return null; } },
@@ -64,9 +65,19 @@ export default function Planner() {
     }
   }
 
-  if (view === "form") return <TripForm initial={form} busy={loading} onSubmit={generate} />;
+  if (view === "form") {
+    return (
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-12">
+        <div className="lg:sticky lg:top-8"><Hero /></div>
+        <TripForm initial={form} busy={loading} onSubmit={generate} />
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-between print:hidden">
+        <button onClick={() => { abort.current?.abort(); setView("form"); }} className="text-left"><Logo small /></button>
+      </div>
       {error && (
         <div className="rounded-2xl border border-rose-300 bg-rose-50 p-4 text-rose-800 dark:border-rose-700 dark:bg-rose-900/30 dark:text-rose-100">
           {error} <button className="ml-2 font-semibold underline" onClick={() => generate(form)}>Reintentar</button>

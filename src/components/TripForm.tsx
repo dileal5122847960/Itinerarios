@@ -11,8 +11,14 @@ export const EMPTY_FORM: FormValues = {
   schedule: "normal", interests: [], restrictions: [], base: "", notes: "",
 };
 
-function Chips<T extends string>({ options, labels, value, onChange, multi = false }: {
-  options: readonly T[]; labels: Record<string, string>; value: T | T[]; onChange: (v: T | T[]) => void; multi?: boolean;
+const CHIP_ON: Record<string, string> = {
+  teal: "border-teal-600 bg-teal-600 text-white shadow-md shadow-teal-600/25",
+  sky: "border-sky-600 bg-sky-600 text-white shadow-md shadow-sky-600/25",
+  orange: "border-orange-500 bg-orange-500 text-white shadow-md shadow-orange-500/25",
+  rose: "border-rose-500 bg-rose-500 text-white shadow-md shadow-rose-500/25",
+};
+function Chips<T extends string>({ options, labels, value, onChange, multi = false, color = "teal" }: {
+  options: readonly T[]; labels: Record<string, string>; value: T | T[]; onChange: (v: T | T[]) => void; multi?: boolean; color?: keyof typeof CHIP_ON;
 }) {
   const isOn = (o: T) => (multi ? (value as T[]).includes(o) : value === o);
   return (
@@ -20,9 +26,9 @@ function Chips<T extends string>({ options, labels, value, onChange, multi = fal
       {options.map((o) => (
         <button key={o} type="button" aria-pressed={isOn(o)}
           onClick={() => onChange(multi ? (isOn(o) ? (value as T[]).filter((x) => x !== o) : [...(value as T[]), o]) : o)}
-          className={`rounded-full border px-3 py-1.5 text-sm transition ${isOn(o)
-            ? "border-teal-600 bg-teal-600 text-white shadow-sm"
-            : "border-slate-300 bg-white text-slate-700 hover:border-teal-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"}`}>
+          className={`rounded-full border px-3.5 py-2 text-sm font-medium transition active:scale-95 ${isOn(o)
+            ? CHIP_ON[color]
+            : "border-slate-200 bg-white/80 text-slate-700 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"}`}>
           {labels[o] || o}
         </button>
       ))}
@@ -39,7 +45,17 @@ const Field = ({ label, hint, children }: { label: string; hint?: string; childr
     {children}
   </div>
 );
-const inputCls = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100";
+const STEP_COLORS = ["from-teal-500 to-emerald-500", "from-sky-500 to-indigo-500", "from-orange-400 to-rose-500"];
+const Step = ({ n, title, subtitle, children }: { n: number; title: string; subtitle: string; children: React.ReactNode }) => (
+  <section className="space-y-5 rounded-3xl bg-white/85 p-5 shadow-xl shadow-slate-900/5 ring-1 ring-white backdrop-blur sm:p-6 dark:bg-slate-900/80 dark:ring-slate-700">
+    <header className="flex items-center gap-3">
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${STEP_COLORS[n - 1]} text-lg font-black text-white shadow-md`}>{n}</span>
+      <div><h2 className="text-lg font-bold text-slate-900 dark:text-white">{title}</h2><p className="text-sm text-slate-500 dark:text-slate-400">{subtitle}</p></div>
+    </header>
+    {children}
+  </section>
+);
+const inputCls = "w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100";
 
 export default function TripForm({ initial, onSubmit, busy }: { initial: FormValues; onSubmit: (v: FormValues) => void; busy: boolean }) {
   const [v, setV] = useState<FormValues>(initial);
@@ -50,62 +66,70 @@ export default function TripForm({ initial, onSubmit, busy }: { initial: FormVal
   useEffect(() => setToday(new Date().toISOString().slice(0, 10)), []);
 
   return (
-    <form className="space-y-6" onSubmit={(e) => {
+    <form className="space-y-5" onSubmit={(e) => {
       e.preventDefault();
       if (v.destination.trim().length < 2) return setErr("Escribí el destino (ciudad o país).");
       setErr(""); onSubmit(v);
     }}>
-      <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-        <Field label="¿A dónde vas?">
-          <input className={inputCls} value={v.destination} maxLength={80} placeholder="Ej.: Lisboa, Portugal · Bariloche · Japón"
-            onChange={(e) => set("destination", e.target.value)} autoFocus />
+      <Step n={1} title="El viaje" subtitle="A dónde, cuántos días y cuándo">
+        <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+          <Field label="¿A dónde vas?">
+            <input className={inputCls + " text-lg"} value={v.destination} maxLength={80} placeholder="Lisboa · Bariloche · Japón…"
+              onChange={(e) => set("destination", e.target.value)} />
+          </Field>
+          <Field label="Días" hint="1 a 14">
+            <div className="flex items-center gap-2">
+              <button type="button" aria-label="Menos días" className="h-11 w-11 rounded-xl bg-slate-100 text-xl font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200" onClick={() => set("days", Math.max(1, v.days - 1))}>−</button>
+              <span className="w-10 text-center text-2xl font-black text-teal-700 dark:text-teal-300">{v.days}</span>
+              <button type="button" aria-label="Más días" className="h-11 w-11 rounded-xl bg-slate-100 text-xl font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200" onClick={() => set("days", Math.min(14, v.days + 1))}>+</button>
+            </div>
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Fecha de llegada" hint="para clima y cierres">
+            <input type="date" className={inputCls} min={today || undefined} value={v.startDate || ""} onChange={(e) => set("startDate", e.target.value)} />
+          </Field>
+          <Field label="¿Dónde te alojás?" hint="opcional">
+            <input className={inputCls} value={v.base} maxLength={80} placeholder="Barrio u hotel" onChange={(e) => set("base", e.target.value)} />
+          </Field>
+        </div>
+      </Step>
+
+      <Step n={2} title="Quiénes y cómo" subtitle="Compañía, ritmo y presupuesto">
+        <Field label="¿Quiénes viajan?">
+          <Chips color="sky" options={TRAVELERS} labels={TRAVELER_LABELS} value={v.travelers} onChange={(x) => set("travelers", x as FormValues["travelers"])} />
+          {v.travelers === "familia" && (
+            <input className={inputCls} value={v.kidsAges} maxLength={40} placeholder="Edades de los chicos (ej.: 4 y 9)" onChange={(e) => set("kidsAges", e.target.value)} />
+          )}
         </Field>
-        <Field label="Días" hint="1 a 14">
-          <div className="flex items-center gap-2">
-            <button type="button" className="h-10 w-10 rounded-xl border border-slate-300 text-lg dark:border-slate-600" onClick={() => set("days", Math.max(1, v.days - 1))}>−</button>
-            <span className="w-10 text-center text-lg font-bold">{v.days}</span>
-            <button type="button" className="h-10 w-10 rounded-xl border border-slate-300 text-lg dark:border-slate-600" onClick={() => set("days", Math.min(14, v.days + 1))}>+</button>
-          </div>
+        <Field label="Ritmo" hint={PACE_HINTS[v.pace]}>
+          <Chips color="sky" options={PACES} labels={PACE_LABELS} value={v.pace} onChange={(x) => set("pace", x as FormValues["pace"])} />
         </Field>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Fecha de llegada" hint="opcional: para clima y cierres">
-          <input type="date" className={inputCls} min={today || undefined} value={v.startDate || ""} onChange={(e) => set("startDate", e.target.value)} />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Presupuesto">
+            <Chips color="sky" options={BUDGETS} labels={BUDGET_LABELS} value={v.budget} onChange={(x) => set("budget", x as FormValues["budget"])} />
+          </Field>
+          <Field label="Horarios">
+            <Chips color="sky" options={SCHEDULES} labels={SCHEDULE_LABELS} value={v.schedule} onChange={(x) => set("schedule", x as FormValues["schedule"])} />
+          </Field>
+        </div>
+      </Step>
+
+      <Step n={3} title="Lo que te gusta" subtitle="Elegí todo lo que quieras">
+        <Field label="Intereses" hint={v.interests.length ? `${v.interests.length} elegidos` : "elegí varios"}>
+          <Chips multi color="orange" options={INTERESTS} labels={INTEREST_LABELS} value={v.interests} onChange={(x) => set("interests", x as FormValues["interests"])} />
         </Field>
-        <Field label="¿Dónde te alojás?" hint="opcional">
-          <input className={inputCls} value={v.base} maxLength={80} placeholder="Barrio u hotel" onChange={(e) => set("base", e.target.value)} />
+        <Field label="Restricciones" hint="opcional">
+          <Chips multi color="rose" options={RESTRICTIONS} labels={RESTRICTION_LABELS} value={v.restrictions} onChange={(x) => set("restrictions", x as FormValues["restrictions"])} />
         </Field>
-      </div>
-      <Field label="¿Quiénes viajan?">
-        <Chips options={TRAVELERS} labels={TRAVELER_LABELS} value={v.travelers} onChange={(x) => set("travelers", x as FormValues["travelers"])} />
-        {v.travelers === "familia" && (
-          <input className={inputCls} value={v.kidsAges} maxLength={40} placeholder="Edades de los chicos (ej.: 4 y 9)" onChange={(e) => set("kidsAges", e.target.value)} />
-        )}
-      </Field>
-      <Field label="Ritmo" hint={PACE_HINTS[v.pace]}>
-        <Chips options={PACES} labels={PACE_LABELS} value={v.pace} onChange={(x) => set("pace", x as FormValues["pace"])} />
-      </Field>
-      <div className="grid gap-6 sm:grid-cols-2">
-        <Field label="Presupuesto">
-          <Chips options={BUDGETS} labels={BUDGET_LABELS} value={v.budget} onChange={(x) => set("budget", x as FormValues["budget"])} />
+        <Field label="Algo más que debamos saber" hint={`${v.notes.length}/300`}>
+          <textarea className={inputCls} rows={2} maxLength={300} value={v.notes}
+            placeholder="Ej.: es nuestro aniversario · no nos gustan las multitudes · queremos ver un partido de fútbol"
+            onChange={(e) => set("notes", e.target.value)} />
         </Field>
-        <Field label="Horarios">
-          <Chips options={SCHEDULES} labels={SCHEDULE_LABELS} value={v.schedule} onChange={(x) => set("schedule", x as FormValues["schedule"])} />
-        </Field>
-      </div>
-      <Field label="¿Qué te gusta?" hint="elegí varios">
-        <Chips multi options={INTERESTS} labels={INTEREST_LABELS} value={v.interests} onChange={(x) => set("interests", x as FormValues["interests"])} />
-      </Field>
-      <Field label="Restricciones" hint="opcional">
-        <Chips multi options={RESTRICTIONS} labels={RESTRICTION_LABELS} value={v.restrictions} onChange={(x) => set("restrictions", x as FormValues["restrictions"])} />
-      </Field>
-      <Field label="Algo más que debamos saber" hint={`${v.notes.length}/300`}>
-        <textarea className={inputCls} rows={2} maxLength={300} value={v.notes}
-          placeholder="Ej.: es nuestro aniversario · no nos gustan las multitudes · queremos ver un partido de fútbol"
-          onChange={(e) => set("notes", e.target.value)} />
-      </Field>
+      </Step>
       {err && <p className="text-sm font-medium text-rose-600">{err}</p>}
-      <button disabled={busy} className="w-full rounded-2xl bg-gradient-to-r from-teal-600 to-sky-600 px-6 py-3.5 text-lg font-bold text-white shadow-lg shadow-teal-600/25 transition hover:brightness-110 disabled:opacity-60">
+      <button disabled={busy} className="sticky bottom-3 w-full rounded-2xl bg-gradient-to-r from-teal-600 via-sky-600 to-orange-500 px-6 py-4 text-lg font-extrabold text-white shadow-xl shadow-sky-600/30 transition hover:scale-[1.01] hover:brightness-110 active:scale-[.99] disabled:opacity-60">
         {busy ? "Armando tu viaje…" : "✨ Armar mi itinerario"}
       </button>
     </form>

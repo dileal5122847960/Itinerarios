@@ -1,12 +1,36 @@
 @import "tailwindcss";
 
 /* Fuentes del sistema (sin descargar nada de Google al compilar) */
-:root { --background: #f8fafc; --foreground: #0f172a; }
+:root { --background: #f3fbfa; --foreground: #0f172a; }
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
-@media (prefers-color-scheme: dark) { :root { --background: #0b1220; --foreground: #e2e8f0; } }
-body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+@media (prefers-color-scheme: dark) { :root { --background: #07111f; --foreground: #e2e8f0; } }
+
+/* Fondo de cielo y atardecer con manchas de color difuminadas (en toda la página) */
+body { color: var(--foreground); font-family: var(--font-sans); background: transparent; }
+html {
+  min-height: 100%;
+  background:
+    radial-gradient(60rem 40rem at -10% -10%, rgba(45, 212, 191, .35), transparent 60%),
+    radial-gradient(50rem 35rem at 110% 0%, rgba(56, 189, 248, .30), transparent 60%),
+    radial-gradient(55rem 40rem at 90% 110%, rgba(251, 146, 60, .28), transparent 60%),
+    radial-gradient(40rem 30rem at 0% 100%, rgba(244, 114, 182, .18), transparent 60%),
+    var(--background);
+  background-attachment: fixed;
+}
+@media (prefers-color-scheme: dark) {
+  html {
+    background:
+      radial-gradient(60rem 40rem at -10% -10%, rgba(13, 148, 136, .35), transparent 60%),
+      radial-gradient(50rem 35rem at 110% 0%, rgba(2, 132, 199, .30), transparent 60%),
+      radial-gradient(55rem 40rem at 90% 110%, rgba(194, 65, 12, .25), transparent 60%),
+      var(--background);
+    background-attachment: fixed;
+  }
+}
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-10px) rotate(-4deg); } }
+.plane-float { animation: float 5s ease-in-out infinite; transform-origin: center; }
 @media print { body { background: #fff; color: #000; } }
