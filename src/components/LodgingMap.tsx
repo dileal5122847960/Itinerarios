@@ -29,7 +29,7 @@ export default function LodgingMap({ center, radiusM, items, selected, onSelect,
     <MapContainer attributionControl={false} center={[center.lat, center.lng]} zoom={15} scrollWheelZoom className="h-full w-full">
       <AttributionControl prefix={false} />
       <TileLayer attribution="© OpenStreetMap" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-      <Circle center={[center.lat, center.lng]} radius={radiusM} pathOptions={{ color: "#0d9488", weight: 1.5, fillOpacity: 0.05, dashArray: "5 5" }} />
+      <Circle center={[center.lat, center.lng]} radius={radiusM} pathOptions={{ color: "#13315c", weight: 1.5, fillOpacity: 0.05, dashArray: "5 5" }} />
       {items.map((l) => (
         <Marker key={l.id} position={[l.lat, l.lng]} icon={dot(KIND_LABEL[l.kind].color, selected?.id === l.id)}
           zIndexOffset={selected?.id === l.id ? 1000 : 0} eventHandlers={{ click: () => onSelect(l) }}>

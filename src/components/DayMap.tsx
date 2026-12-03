@@ -26,7 +26,7 @@ function Fit({ points, center }: { points: MapPoint[]; center: { lat: number; ln
 
 const pin = (n: number) => L.divIcon({
   className: "",
-  html: `<div style="width:28px;height:28px;border-radius:50%;background:#0d9488;color:#fff;display:grid;place-items:center;font:700 13px system-ui;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)">${n}</div>`,
+  html: `<div style="width:28px;height:28px;border-radius:50%;background:#ff6b4a;color:#fff;display:grid;place-items:center;font:700 13px system-ui;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)">${n}</div>`,
   iconSize: [28, 28], iconAnchor: [14, 14],
 });
 
@@ -36,7 +36,7 @@ export default function DayMap({ points, center }: { points: MapPoint[]; center:
     <MapContainer attributionControl={false} center={start} zoom={points.length ? 14 : center ? 12 : 2} scrollWheelZoom={false} className="h-64 w-full rounded-2xl sm:h-80">
       <AttributionControl prefix={false} />
       <TileLayer attribution="© OpenStreetMap" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-      {points.length > 1 && <Polyline positions={points.map((p) => [p.lat, p.lng])} pathOptions={{ color: "#0d9488", weight: 3, dashArray: "6 6" }} />}
+      {points.length > 1 && <Polyline positions={points.map((p) => [p.lat, p.lng])} pathOptions={{ color: "#13315c", weight: 3, dashArray: "6 6" }} />}
       {points.map((p) => (
         <Marker key={p.n} position={[p.lat, p.lng]} icon={pin(p.n)}>
           <Tooltip direction="top" offset={[0, -12]}>{p.label}</Tooltip>

@@ -45,13 +45,13 @@ export default function DestinationInput({ value, onChange, className }: { value
           if (e.key === "Enter" && active >= 0) { e.preventDefault(); pick(items[active]); }
           if (e.key === "Escape") setOpen(false);
         }} />
-      {loading && <span className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-teal-200 border-t-teal-600" />}
+      {loading && <span className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-slate-200 border-t-[var(--accent)]" />}
       {open && items.length > 0 && (
         <ul id="dest-list" role="listbox" className="absolute z-50 mt-2 max-h-[min(22rem,60vh)] w-full overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
           {items.map((p, i) => (
             <li key={`${p.label}-${i}`} role="option" aria-selected={i === active}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)}
-                className={`flex w-full items-center gap-3 px-4 py-2.5 text-left ${i === active ? "bg-teal-50 dark:bg-slate-700" : "hover:bg-slate-50 dark:hover:bg-slate-700"}`}>
+                className={`flex w-full items-center gap-3 px-4 py-2.5 text-left ${i === active ? "bg-slate-100 dark:bg-slate-700" : "hover:bg-slate-50 dark:hover:bg-slate-700"}`}>
                 <span className="text-lg">📍</span>
                 <span className="min-w-0"><b className="block truncate text-slate-900 dark:text-white">{p.name}</b>
                   <span className="block truncate text-sm text-slate-500">{[p.region !== p.name ? p.region : "", p.country].filter(Boolean).join(", ")}</span></span>

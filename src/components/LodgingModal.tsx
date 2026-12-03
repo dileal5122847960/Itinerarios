@@ -75,7 +75,7 @@ export default function LodgingModal({ summary, place, start, onClose }: {
     <div role="dialog" aria-modal="true" aria-label={`Alojamiento en ${city}`} className="fixed inset-0 z-[2000] flex h-dvh items-stretch justify-center bg-slate-950/70 backdrop-blur-sm sm:p-4" onClick={onClose}>
       <div className="flex h-full w-full max-w-6xl flex-col overflow-hidden bg-white shadow-2xl sm:rounded-3xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
         {/* Cabecera */}
-        <div className="bg-gradient-to-r from-orange-500 via-rose-500 to-fuchsia-600 px-4 pb-3 pt-4 text-white sm:px-6">
+        <div className="bg-[var(--head)] px-4 pb-3 pt-4 text-white sm:px-6">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-xl font-black sm:text-2xl">🏨 Alojamiento en {city.split(",")[0]}</h2>
@@ -86,14 +86,14 @@ export default function LodgingModal({ summary, place, start, onClose }: {
           <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
             {areas.map((a, i) => (
               <button key={a.name + i} onClick={() => { if (i !== tab) { reset(); setTab(i); } }}
-                className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-bold transition ${i === tab ? "bg-white text-rose-600 shadow" : "bg-white/20 hover:bg-white/30"}`}>
+                className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-bold transition ${i === tab ? "bg-[var(--accent)] text-[var(--accent-ink)] shadow" : "bg-white/20 hover:bg-white/30"}`}>
                 {i < areas.length - 1 ? "📍 " : "🌆 "}{a.name}
               </button>
             ))}
           </div>
         </div>
 
-        {area.why && <p className="border-b border-slate-200 bg-orange-50 px-4 py-2 text-sm text-orange-900 sm:px-6 dark:border-slate-700 dark:bg-orange-950/40 dark:text-orange-100">💡 {area.why}</p>}
+        {area.why && <p className="border-b border-slate-200 bg-slate-100 px-4 py-2 text-sm text-slate-700 sm:px-6 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">💡 {area.why}</p>}
 
         {/* Filtros */}
         {items && items.length > 0 && (
@@ -120,7 +120,7 @@ export default function LodgingModal({ summary, place, start, onClose }: {
             {err && (
               <div className="p-6 text-center text-slate-600 dark:text-slate-300">
                 <p>No se pudo consultar la lista de alojamientos.</p>
-                <button onClick={() => { reset(); setRetry((n) => n + 1); }} className="mt-3 rounded-xl bg-rose-500 px-4 py-2 text-sm font-bold text-white">Reintentar</button>
+                <button onClick={() => { reset(); setRetry((n) => n + 1); }} className="mt-3 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--accent-ink)]">Reintentar</button>
               </div>
             )}
             {items && items.length === 0 && <p className="p-6 text-center text-slate-600 dark:text-slate-300">No hay alojamientos registrados en esta zona. Probá con «Toda la ciudad».</p>}
@@ -130,7 +130,7 @@ export default function LodgingModal({ summary, place, start, onClose }: {
                   const k = KIND_LABEL[l.kind];
                   return (
                     <li key={l.id} id={`lod-${l.id}`}>
-                      <button onClick={() => pick(l)} className={`flex w-full gap-3 px-4 py-3 text-left transition sm:px-6 ${sel?.id === l.id ? "bg-rose-50 dark:bg-rose-950/40" : "hover:bg-slate-50 dark:hover:bg-slate-800"}`}>
+                      <button onClick={() => pick(l)} className={`flex w-full gap-3 px-4 py-3 text-left transition sm:px-6 ${sel?.id === l.id ? "bg-[var(--accent)]/10" : "hover:bg-slate-50 dark:hover:bg-slate-800"}`}>
                         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg" style={{ background: k.color + "22" }}>{k.icon}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block font-bold text-slate-900 dark:text-white">{l.name}</span>
@@ -144,8 +144,8 @@ export default function LodgingModal({ summary, place, start, onClose }: {
                         </span>
                       </button>
                       {sel?.id === l.id && l.phone && (
-                        <p className="bg-rose-50 px-4 pb-3 pl-[4.25rem] text-sm text-slate-700 sm:px-6 sm:pl-[4.75rem] dark:bg-rose-950/40 dark:text-slate-200">
-                          📞 Teléfono: <a className="font-semibold text-rose-600 underline" href={`tel:${l.phone.split(";")[0].replace(/[^\d+]/g, "")}`}>{l.phone.split(";")[0]}</a>
+                        <p className="bg-[var(--accent)]/10 px-4 pb-3 pl-[4.25rem] text-sm text-slate-700 sm:px-6 sm:pl-[4.75rem] dark:text-slate-200">
+                          📞 Teléfono: <a className="font-semibold text-[var(--accent-text)] underline" href={`tel:${l.phone.split(";")[0].replace(/[^\d+]/g, "")}`}>{l.phone.split(";")[0]}</a>
                         </p>
                       )}
                     </li>

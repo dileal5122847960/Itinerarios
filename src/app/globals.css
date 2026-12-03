@@ -9,26 +9,32 @@
 }
 @media (prefers-color-scheme: dark) { :root { --background: #07111f; --foreground: #e2e8f0; } }
 
-/* Fondo intenso de viaje: turquesa → azul → violeta → atardecer, con brillos suaves */
+/*
+ * Paletas: un fondo de una sola gama + UN color de acento (botones y selecciones) + tarjetas claras.
+ * Se elige con <html data-palette="…">. Para cambiar los colores de toda la app, tocar solo esto.
+ */
 body { color: var(--foreground); font-family: var(--font-sans); background: transparent; overflow-x: clip; }
 html {
   min-height: 100%;
+  /* A · Océano y coral (predeterminada) */
+  --bg1: #0b2545; --bg2: #13315c; --bg3: #0f4c5c; --glow: rgba(255, 107, 74, .22);
+  --head: #13315c; --head-ink: #ffffff; --card: #f8fafc;
+  --accent: #ff6b4a; --accent-2: #ff8a5c; --accent-ink: #ffffff; --accent-text: #e8502e;
   background:
-    radial-gradient(45rem 30rem at 8% 0%, rgba(94, 234, 212, .55), transparent 60%),
-    radial-gradient(40rem 28rem at 100% 15%, rgba(56, 189, 248, .45), transparent 60%),
-    radial-gradient(50rem 32rem at 85% 100%, rgba(251, 146, 60, .65), transparent 62%),
-    radial-gradient(38rem 26rem at 0% 95%, rgba(236, 72, 153, .40), transparent 60%),
-    linear-gradient(160deg, #0f766e 0%, #0369a1 38%, #4f46e5 70%, #7c3aed 100%);
-
+    radial-gradient(55rem 34rem at 90% 105%, var(--glow), transparent 62%),
+    linear-gradient(165deg, var(--bg1) 0%, var(--bg2) 50%, var(--bg3) 100%);
 }
-@media (prefers-color-scheme: dark) {
-  html {
-    background:
-      radial-gradient(45rem 30rem at 8% 0%, rgba(13, 148, 136, .45), transparent 60%),
-      radial-gradient(50rem 32rem at 85% 100%, rgba(194, 65, 12, .45), transparent 62%),
-      linear-gradient(160deg, #042f2e 0%, #0c2a4a 45%, #1e1b4b 100%);
-
-  }
+/* B · Atardecer: ciruela → borravino, acento ámbar */
+html[data-palette="b"] {
+  --bg1: #2a1640; --bg2: #4a1d4f; --bg3: #7a2a4f; --glow: rgba(249, 168, 38, .25);
+  --head: #4a1d4f; --card: #fffaf3;
+  --accent: #f59e0b; --accent-2: #fbbf24; --accent-ink: #2a1640; --accent-text: #b45309;
+}
+/* C · Selva: verde petróleo, acento amarillo girasol */
+html[data-palette="c"] {
+  --bg1: #052e2b; --bg2: #064e47; --bg3: #0b5d50; --glow: rgba(250, 204, 21, .20);
+  --head: #064e47; --card: #f6faf8;
+  --accent: #facc15; --accent-2: #fde047; --accent-ink: #052e2b; --accent-text: #a16207;
 }
 @keyframes float { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-10px) rotate(-4deg); } }
 .plane-float { animation: float 5s ease-in-out infinite; transform-origin: center; }

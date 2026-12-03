@@ -114,7 +114,7 @@ export default function DestinationCarousel({ onPick }: { onPick: (label: string
       {/* Título de la página */}
       <div className="absolute inset-x-0 top-0 p-6 sm:p-10">
         <h1 className="max-w-3xl text-4xl font-black leading-[1.05] tracking-tight text-white drop-shadow-lg sm:text-6xl">
-          Tu viaje, <span className="bg-gradient-to-r from-amber-200 via-orange-300 to-pink-300 bg-clip-text text-transparent">hecho a tu medida</span>
+          Tu viaje, <span className="text-[var(--accent-2)]">hecho a tu medida</span>
         </h1>
         <p className="mt-3 max-w-2xl text-base text-white/90 drop-shadow sm:text-lg">Contanos cómo viajás y te armamos un itinerario día por día, con horarios, mapa, clima y consejos locales.</p>
       </div>

@@ -2,7 +2,7 @@
 export function Logo({ small = false }: { small?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-2 font-extrabold tracking-tight ${small ? "text-xl" : "text-2xl"}`}>
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-lg text-teal-600 shadow-lg shadow-black/20">✈</span>
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-lg text-[var(--head)] shadow-lg shadow-black/20">✈</span>
       <span className="text-white drop-shadow">Itinerarios</span>
     </span>
   );
