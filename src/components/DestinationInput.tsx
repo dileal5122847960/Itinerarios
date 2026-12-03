@@ -17,7 +17,7 @@ export default function DestinationInput({ value, onChange, className }: { value
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       setLoading(true);
-      try { const r = await searchCities(q, "es", 6, ctrl.signal); setItems(r); setActive(-1); setOpen(true); }
+      try { const r = await searchCities(q, "es", 10, ctrl.signal); setItems(r); setActive(-1); setOpen(true); }
       catch { /* sin sugerencias */ }
       finally { setLoading(false); }
     }, 280);
@@ -47,7 +47,7 @@ export default function DestinationInput({ value, onChange, className }: { value
         }} />
       {loading && <span className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-teal-200 border-t-teal-600" />}
       {open && items.length > 0 && (
-        <ul id="dest-list" role="listbox" className="absolute z-20 mt-2 w-full overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+        <ul id="dest-list" role="listbox" className="absolute z-50 mt-2 max-h-[min(22rem,60vh)] w-full overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
           {items.map((p, i) => (
             <li key={`${p.label}-${i}`} role="option" aria-selected={i === active}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)}

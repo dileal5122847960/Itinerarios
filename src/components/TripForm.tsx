@@ -49,8 +49,8 @@ const Field = ({ label, hint, children }: { label: string; hint?: string; childr
 const STEP_COLORS = ["from-teal-500 to-emerald-500", "from-sky-500 to-indigo-500", "from-orange-400 to-pink-500"];
 const STEP_BODY = ["bg-teal-50 dark:bg-teal-950/70", "bg-sky-50 dark:bg-sky-950/70", "bg-orange-50 dark:bg-orange-950/60"];
 const Step = ({ n, title, subtitle, children }: { n: number; title: string; subtitle: string; children: React.ReactNode }) => (
-  <section className={`overflow-hidden rounded-3xl shadow-2xl shadow-black/25 ${STEP_BODY[n - 1]}`}>
-    <header className={`flex items-center gap-3 bg-gradient-to-r ${STEP_COLORS[n - 1]} px-5 py-4 sm:px-6`}>
+  <section className={`relative rounded-3xl shadow-2xl shadow-black/25 ${STEP_BODY[n - 1]}`}>
+    <header className={`flex items-center gap-3 rounded-t-3xl bg-gradient-to-r ${STEP_COLORS[n - 1]} px-5 py-4 sm:px-6`}>
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/25 text-lg font-black text-white ring-1 ring-white/40">{n}</span>
       <div><h2 className="text-lg font-bold text-white">{title}</h2><p className="text-sm text-white/85">{subtitle}</p></div>
     </header>
