@@ -7,6 +7,7 @@ import { TripRequestSchema, SummarySchema, DaySchema, type StreamEvent } from "@
 import { getProvider, AIError } from "@/lib/ai";
 import { SYSTEM, buildPrompt } from "@/lib/prompt";
 import { verifyDestination } from "@/lib/places";
+import { JsonObjects } from "@/lib/jsonstream";
 
 const WINDOW_MS = 60 * 60 * 1000;
 const MAX_PER_WINDOW = Number(process.env.RATE_LIMIT_PER_HOUR || 6);
@@ -22,12 +23,12 @@ function allowed(ip: string) {
   return true;
 }
 
-/** Intenta leer una línea de la IA como resumen o día (tolera ```, comas sueltas, etc.). */
-function parseLine(raw: string): StreamEvent | null {
-  const line = raw.trim().replace(/^```(json)?/, "").replace(/```$/, "").replace(/,$/, "").trim();
-  if (!line.startsWith("{")) return null;
+/** Lee un objeto de la IA como resumen o día (tolera comas finales sueltas). */
+function parseObject(raw: string): StreamEvent | null {
   let obj: unknown;
-  try { obj = JSON.parse(line); } catch { return null; }
+  try { obj = JSON.parse(raw); } catch {
+    try { obj = JSON.parse(raw.replace(/,\s*([}\]])/g, "$1")); } catch { return null; }
+  }
   const s = SummarySchema.safeParse(obj);
   if (s.success) return { event: "summary", data: s.data };
   const d = DaySchema.safeParse(obj);
@@ -56,23 +57,29 @@ export async function POST(request: Request) {
   const stream = new ReadableStream({
     async start(controller) {
       const send = (e: StreamEvent) => controller.enqueue(enc.encode(JSON.stringify(e) + "\n"));
-      let buf = "";
-      let days = 0;
       // Primero, el destino verificado: centra el mapa y sirve para el clima
       if (place) send({ event: "place", data: { label: place.label, lat: place.lat, lng: place.lng } });
       try {
-        for await (const chunk of provider.stream({ system: SYSTEM, prompt: buildPrompt(parsed.data, place || undefined), signal: ctrl.signal })) {
-          buf += chunk;
-          let i;
-          while ((i = buf.indexOf("\n")) >= 0) {
-            const e = parseLine(buf.slice(0, i));
-            buf = buf.slice(i + 1);
-            if (e) { if (e.event === "day") days++; send(e); }
+        let days = 0, summary = false;
+        // Si la IA responde algo que no se puede leer, se reintenta una vez sola
+        for (let attempt = 1; attempt <= 2 && !days; attempt++) {
+          const reader = new JsonObjects();
+          const seen = new Set<number>();
+          let raw = "";
+          const handle = (txt: string) => {
+            const e = parseObject(txt);
+            if (!e) return;
+            if (e.event === "summary") { if (summary) return; summary = true; }
+            if (e.event === "day") { if (seen.has(e.data.number)) return; seen.add(e.data.number); days++; }
+            send(e);
+          };
+          for await (const chunk of provider.stream({ system: SYSTEM, prompt: buildPrompt(parsed.data, place || undefined), signal: ctrl.signal })) {
+            if (raw.length < 3000) raw += chunk;
+            for (const o of reader.push(chunk)) handle(o);
           }
+          if (!days) console.error(`itinerary: intento ${attempt} sin días válidos. Inicio de la respuesta:`, raw.slice(0, 1500));
         }
-        const last = parseLine(buf);
-        if (last) { if (last.event === "day") days++; send(last); }
-        if (!days) send({ event: "error", message: "La IA no devolvió un itinerario válido. Probá de nuevo." });
+        if (!days) send({ event: "error", message: "La IA no devolvió un itinerario válido. Probá de nuevo. (código: FORMATO)" });
         send({ event: "done", provider: provider.name });
       } catch (err) {
         const code = err instanceof AIError ? err.code : "UNKNOWN";

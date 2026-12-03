@@ -33,60 +33,84 @@ export const TripRequestSchema = z.object({
 });
 export type TripRequest = z.infer<typeof TripRequestSchema>;
 
-const coord = (max: number) => z.number().min(-max).max(max).optional().catch(undefined);
-
-/** Otra opción para una actividad (misma zona, otro estilo o precio). */
-export const AlternativeSchema = z.object({
-  place: z.string().min(1).max(120),
-  description: z.string().max(300).catch(""),
-  cost: z.string().max(60).optional().catch(undefined),
-  mapQuery: z.string().min(2).max(160),
-  lat: coord(90), lng: coord(180),
+/*
+ * Esquemas de lo que devuelve la IA. Son TOLERANTES: recortan textos largos, aceptan números
+ * escritos como texto, normalizan horas («9.30», «9:30 h») y descartan solo la actividad que
+ * esté mal, no el día entero.
+ */
+const coord = (max: number) => z.coerce.number().min(-max).max(max).optional().catch(undefined);
+const txt = (n: number) => z.coerce.string().transform((x) => x.trim().slice(0, n));
+const optTxt = (n: number) => txt(n).optional().catch(undefined);
+const hhmm = z.coerce.string().transform((x, ctx) => {
+  const m = x.match(/(\d{1,2})\s*[:.hH]\s*(\d{2})/) || x.match(/^(\d{1,2})$/);
+  const h = m ? Number(m[1]) : NaN, min = m && m[2] ? Number(m[2]) : 0;
+  if (!(h >= 0 && h <= 23 && min >= 0 && min <= 59)) { ctx.addIssue({ code: "custom", message: "hora" }); return z.NEVER; }
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
 });
+/** Lista donde cada elemento se valida por separado y los que fallan se descartan. */
+function lenientList<T extends z.ZodType>(item: T, max: number) {
+  return z.array(z.unknown()).catch([]).transform((arr) => arr
+    .map((x) => item.safeParse(x)).filter((r) => r.success).map((r) => r.data as z.infer<T>).slice(0, max));
+}
+const withMapQuery = (o: unknown) => {
+  if (o && typeof o === "object") {
+    const r = o as Record<string, unknown>;
+    if ((typeof r.mapQuery !== "string" || r.mapQuery.trim().length < 2) && typeof r.place === "string") return { ...r, mapQuery: r.place };
+  }
+  return o;
+};
+
+/** Otra opción para una actividad (misma zona, otro estilo). */
+export const AlternativeSchema = z.preprocess(withMapQuery, z.object({
+  place: txt(120).pipe(z.string().min(1)),
+  description: txt(300).catch(""),
+  cost: optTxt(60), // solo viajes viejos guardados: ya no se muestra
+  mapQuery: txt(160).pipe(z.string().min(2)),
+  lat: coord(90), lng: coord(180),
+}));
 export type Alternative = z.infer<typeof AlternativeSchema>;
 
-export const ActivitySchema = z.object({
-  time: z.string().regex(/^\d{1,2}:\d{2}$/),
+export const ActivitySchema = z.preprocess(withMapQuery, z.object({
+  time: hhmm,
   kind: z.enum(["visita", "comida", "paseo", "noche", "descanso", "excursion", "compras"]).catch("visita"),
-  place: z.string().min(1).max(120),
-  durationMin: z.number().int().min(5).max(720).catch(60),
-  description: z.string().max(400).catch(""),
-  tip: z.string().max(300).optional().catch(undefined),
-  cost: z.string().max(60).optional().catch(undefined),
+  place: txt(120).pipe(z.string().min(1)),
+  durationMin: z.coerce.number().transform((n) => Math.round(Math.min(720, Math.max(5, n)))).catch(60),
+  description: txt(400).catch(""),
+  tip: optTxt(300),
+  cost: optTxt(60),
   booking: z.boolean().optional().catch(undefined),
-  mapQuery: z.string().min(2).max(160),
+  mapQuery: txt(160).pipe(z.string().min(2)),
   lat: coord(90), lng: coord(180), // aproximadas (de la IA); se verifican con OpenStreetMap
-  alternatives: z.array(AlternativeSchema).max(3).optional().catch(undefined),
-});
+  alternatives: lenientList(AlternativeSchema, 3).optional(),
+}));
 export type Activity = z.infer<typeof ActivitySchema>;
 
 export const DaySchema = z.object({
   type: z.literal("day"),
-  number: z.number().int().min(1).max(14),
-  date: z.string().nullable().optional(),
-  zone: z.string().max(120).catch(""),
-  title: z.string().max(140).catch(""),
-  rainPlan: z.string().max(400).catch(""),
-  activities: z.array(ActivitySchema).min(1).max(12),
+  number: z.coerce.number().int().min(1).max(14),
+  date: z.string().nullable().optional().catch(null),
+  zone: txt(120).catch(""),
+  title: txt(140).catch(""),
+  rainPlan: txt(400).catch(""),
+  activities: lenientList(ActivitySchema, 12).pipe(z.array(z.any()).min(1)),
 });
-export type Day = z.infer<typeof DaySchema>;
+export type Day = Omit<z.infer<typeof DaySchema>, "activities"> & { activities: Activity[] };
 
 export const SummarySchema = z.object({
   type: z.literal("summary"),
-  destination: z.string().max(120),
-  country: z.string().max(80).catch(""),
-  summary: z.string().max(600).catch(""),
-  currency: z.string().max(10).catch(""),
-  tips: z.array(z.string().max(200)).max(8).catch([]),
-  stay: z.array(z.object({
-    zone: z.string().max(80),
-    why: z.string().max(240).catch(""),
-    lat: z.number().min(-90).max(90).optional().catch(undefined),
-    lng: z.number().min(-180).max(180).optional().catch(undefined),
-  })).max(4).optional().catch(undefined),
+  destination: txt(120).pipe(z.string().min(1)),
+  country: txt(80).catch(""),
+  summary: txt(600).catch(""),
+  currency: txt(10).catch(""),
+  tips: lenientList(txt(200), 8),
+  stay: lenientList(z.object({
+    zone: txt(80).pipe(z.string().min(1)),
+    why: txt(240).catch(""),
+    lat: coord(90), lng: coord(180),
+  }), 4).optional(),
 });
-export type Stay = NonNullable<Summary["stay"]>[number];
 export type Summary = z.infer<typeof SummarySchema>;
+export type Stay = NonNullable<Summary["stay"]>[number];
 
 /** Lo que el servidor le va mandando a la pantalla, línea por línea (NDJSON). */
 export type Destination = { label: string; lat: number; lng: number };

@@ -38,7 +38,15 @@ export function mockProvider(): AIProvider {
     name: "mock",
     async *stream({ prompt }) {
       const days = Number(/Cantidad de días: (\d+)/.exec(prompt)?.[1] || 2);
-      const lines = SAMPLE.filter((x) => x.type === "summary" || (x as { number: number }).number <= days).map((x) => JSON.stringify(x) + "\n");
+      const picked = SAMPLE.filter((x) => x.type === "summary" || (x as { number: number }).number <= days);
+      // MOCK_STYLE=messy: imita respuestas desprolijas de una IA real (para probar el lector tolerante)
+      const lines = process.env.MOCK_STYLE === "messy"
+        ? ["```json\n", ...picked.map((x, i) => {
+            if (x.type !== "day") return JSON.stringify(x, null, 2) + ",\n";
+            const acts = (x.activities as Record<string, unknown>[]).map((a, j) => j === 0 ? { ...a, time: "9.30 h", durationMin: "90" } : j === 1 ? { kind: "paseo" } : a);
+            return JSON.stringify({ ...x, number: String(x.number), activities: acts }, null, i % 2 ? 2 : 0) + "\n";
+          }), "```\n"]
+        : picked.map((x) => JSON.stringify(x) + "\n");
       for (const line of lines) {
         // En trozos, como una IA real
         for (let i = 0; i < line.length; i += 120) {
