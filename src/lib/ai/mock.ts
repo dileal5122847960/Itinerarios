@@ -8,7 +8,12 @@ import type { AIProvider } from "./index";
 const SAMPLE = [
   { type: "summary", destination: "Lisboa, Portugal", country: "Portugal", currency: "EUR",
     summary: "Ruta de ejemplo agrupada por barrios: miradores, tranvía 28, pasteles de nata y fado. (Modo de prueba: sin IA real.)",
-    tips: ["Comprá la tarjeta Viva Viagem para metro y tranvías.", "Usá calzado cómodo: hay muchas subidas."] },
+    tips: ["Comprá la tarjeta Viva Viagem para metro y tranvías.", "Usá calzado cómodo: hay muchas subidas."],
+    stay: [
+      { zone: "Baixa / Chiado", why: "Céntrico y plano, a pie de casi todo y con metro.", price: "90-140 € por noche" },
+      { zone: "Alfama", why: "Encanto de barrio antiguo y fado; tiene cuestas.", price: "70-110 € por noche" },
+      { zone: "Príncipe Real", why: "Tranquilo, con cafés y miradores, cerca del Barrio Alto.", price: "100-160 € por noche" },
+    ] },
   { type: "day", number: 1, zone: "Baixa y Alfama", title: "El Lisboa clásico", rainPlan: "Museo Nacional del Azulejo y almuerzo en el Mercado da Ribeira.",
     activities: [
       { time: "09:30", kind: "visita", place: "Castillo de San Jorge", durationMin: 120, description: "Murallas y vistas de toda la ciudad.", tip: "Comprá la entrada online para evitar la fila.", cost: "15 €", booking: true, mapQuery: "Castelo de São Jorge, Lisboa", lat: 38.7139, lng: -9.1335,

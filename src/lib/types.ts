@@ -78,7 +78,13 @@ export const SummarySchema = z.object({
   summary: z.string().max(600).catch(""),
   currency: z.string().max(10).catch(""),
   tips: z.array(z.string().max(200)).max(8).catch([]),
+  stay: z.array(z.object({
+    zone: z.string().max(80),
+    why: z.string().max(240).catch(""),
+    price: z.string().max(60).optional().catch(undefined),
+  })).max(4).optional().catch(undefined),
 });
+export type Stay = NonNullable<Summary["stay"]>[number];
 export type Summary = z.infer<typeof SummarySchema>;
 
 /** Lo que el servidor le va mandando a la pantalla, línea por línea (NDJSON). */

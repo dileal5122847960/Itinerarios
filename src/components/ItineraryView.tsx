@@ -7,11 +7,13 @@ import { geocodeDestination, geocodePlace, distanceKm, travelLabel, mapsSearchUr
 import { forecast, typicalWeather, describe, type DayWeather } from "@/lib/weather";
 import { itineraryText, kindIcon } from "@/lib/share";
 import { LOADING_MESSAGES } from "./labels";
+import StaySection from "./StaySection";
+import type { StayTrip } from "@/lib/stay";
 
 const DayMap = dynamic(() => import("./DayMap"), { ssr: false, loading: () => <div className="h-64 w-full animate-pulse rounded-2xl bg-slate-200 sm:h-80 dark:bg-slate-700" /> });
 
 type Props = {
-  summary: Summary | null; days: Day[]; place: Destination | null; loading: boolean; totalDays: number; startDate?: string;
+  summary: Summary | null; days: Day[]; place: Destination | null; loading: boolean; totalDays: number; startDate?: string; trip: StayTrip;
   onNew: () => void; onEdit: () => void; onChange: (days: Day[]) => void;
 };
 
@@ -26,7 +28,7 @@ const KIND_TINT: Record<string, string> = { visita: "bg-sky-50 dark:bg-slate-800
 const KIND_BG: Record<string, string> = { visita: "bg-sky-500", comida: "bg-orange-500", paseo: "bg-emerald-500", noche: "bg-indigo-500", descanso: "bg-amber-400", excursion: "bg-teal-600", compras: "bg-pink-500" };
 const fmtDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" });
 
-export default function ItineraryView({ summary, days, place, loading, totalDays, startDate, onNew, onEdit, onChange }: Props) {
+export default function ItineraryView({ summary, days, place, loading, totalDays, startDate, trip, onNew, onEdit, onChange }: Props) {
   const [tab, setTab] = useState(1);
   const [center, setCenter] = useState<LatLng | null>(null);
   const [coords, setCoords] = useState<Record<string, LatLng | null>>({});
@@ -123,6 +125,7 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
         <a className="rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-green-600/25 hover:brightness-110" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(share)}`}>🟢 WhatsApp</a>
         <button className="rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 backdrop-blur hover:bg-white/25" onClick={() => navigator.clipboard?.writeText(share).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); })}>{copied ? "✓ Copiado" : "📋 Copiar"}</button>
         <button className="rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 backdrop-blur hover:bg-white/25" onClick={() => window.print()}>📄 PDF</button>
+        <a className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-orange-600/25 hover:brightness-110" href="#alojamiento">🏨 Alojamiento</a>
         <button className="rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 backdrop-blur hover:bg-white/25" onClick={onEdit}>✏️ Cambiar datos</button>
         <button className="rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 backdrop-blur hover:bg-white/25" onClick={onNew}>➕ Nuevo viaje</button>
       </div>
@@ -215,6 +218,8 @@ export default function ItineraryView({ summary, days, place, loading, totalDays
           {!rainy && day.rainPlan && <p className="rounded-2xl bg-white/15 px-4 py-3 text-sm text-white ring-1 ring-white/25 backdrop-blur">☔ <b>Plan B si llueve:</b> {day.rainPlan}</p>}
         </section>
       )}
+
+      {summary && <div id="alojamiento" className="scroll-mt-4"><StaySection summary={summary} trip={trip} /></div>}
 
       {/* Versión para imprimir / PDF: todos los días */}
       <div className="hidden whitespace-pre-wrap text-sm print:block">{itineraryText(summary, days, true)}</div>
