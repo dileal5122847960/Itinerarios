@@ -9,6 +9,11 @@
 import { geminiProvider } from "./gemini";
 import { mockProvider } from "./mock";
 
+/** Error con código, para mostrarle al viajero un mensaje claro sin detalles técnicos. */
+export class AIError extends Error {
+  constructor(public code: "NO_KEY" | "BAD_KEY" | "NO_MODEL" | "QUOTA" | "UPSTREAM", message: string) { super(message); }
+}
+
 export interface AIProvider {
   name: string;
   /** Devuelve la respuesta en trozos de texto, a medida que se genera. */

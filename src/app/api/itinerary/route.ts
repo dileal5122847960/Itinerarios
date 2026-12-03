@@ -4,7 +4,7 @@
  * Límite simple por IP (en memoria) para cuidar el cupo de la IA; más adelante, por cuenta.
  */
 import { TripRequestSchema, SummarySchema, DaySchema, type StreamEvent } from "@/lib/types";
-import { getProvider } from "@/lib/ai";
+import { getProvider, AIError } from "@/lib/ai";
 import { SYSTEM, buildPrompt } from "@/lib/prompt";
 
 const WINDOW_MS = 60 * 60 * 1000;
@@ -68,9 +68,15 @@ export async function POST(request: Request) {
         if (!days) send({ event: "error", message: "La IA no devolvió un itinerario válido. Probá de nuevo." });
         send({ event: "done", provider: provider.name });
       } catch (err) {
-        const msg = err instanceof Error && err.message === "QUOTA"
-          ? "Se agotó el cupo gratuito de la IA por hoy. Probá más tarde."
-          : "No se pudo generar el itinerario. Probá de nuevo en un momento.";
+        const code = err instanceof AIError ? err.code : "UNKNOWN";
+        const msg = {
+          QUOTA: "Se agotó el cupo gratuito de la IA por ahora. Probá más tarde.",
+          NO_KEY: "Falta configurar la clave de la IA en el servidor (GEMINI_API_KEY).",
+          BAD_KEY: "La clave de la IA no es válida o no tiene permiso. Revisá GEMINI_API_KEY.",
+          NO_MODEL: "Ningún modelo de IA disponible para esta clave. Revisá GEMINI_MODEL.",
+          UPSTREAM: "La IA no respondió bien. Probá de nuevo en un momento.",
+          UNKNOWN: "No se pudo generar el itinerario. Probá de nuevo en un momento.",
+        }[code] + ` (código: ${code})`;
         console.error("itinerary:", err);
         send({ event: "error", message: msg });
       } finally {
