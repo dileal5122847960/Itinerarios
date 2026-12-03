@@ -1,7 +1,7 @@
 "use client";
 /* Controla el flujo: formulario → generando (por partes) → itinerario. Recuerda el último viaje. */
 import { useEffect, useRef, useState } from "react";
-import type { Day, StreamEvent, Summary } from "@/lib/types";
+import type { Day, Destination, StreamEvent, Summary } from "@/lib/types";
 import TripForm, { EMPTY_FORM, type FormValues } from "./TripForm";
 import ItineraryView from "./ItineraryView";
 import { Logo, Features } from "./Hero";
@@ -16,6 +16,7 @@ export default function Planner() {
   const [view, setView] = useState<"form" | "result">("form");
   const [form, setForm] = useState<FormValues>(EMPTY_FORM);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [place, setPlace] = useState<Destination | null>(null);
   const [days, setDays] = useState<Day[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -25,19 +26,19 @@ export default function Planner() {
   // Al volver: el último formulario y el último itinerario
   useEffect(() => {
     const f = store.get<FormValues>("trip:form");
-    const last = store.get<{ summary: Summary; days: Day[]; form: FormValues }>("trip:last");
+    const last = store.get<{ summary: Summary; days: Day[]; form: FormValues; place?: Destination }>("trip:last");
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (f) setForm({ ...EMPTY_FORM, ...f });
-    if (last?.days?.length) { setSummary(last.summary); setDays(last.days); setForm({ ...EMPTY_FORM, ...last.form }); setView("result"); }
+    if (last?.days?.length) { setSummary(last.summary); setDays(last.days); setPlace(last.place || null); setForm({ ...EMPTY_FORM, ...last.form }); setView("result"); }
   }, []);
 
   async function generate(v: FormValues) {
     abort.current?.abort();
     const ctrl = new AbortController(); abort.current = ctrl;
     setForm(v); store.set("trip:form", v);
-    setSummary(null); setDays([]); setError(""); setLoading(true); setView("result");
+    setSummary(null); setPlace(null); setDays([]); setError(""); setLoading(true); setView("result");
     window.scrollTo({ top: 0, behavior: "smooth" });
-    let s: Summary | null = null; const got: Day[] = [];
+    let s: Summary | null = null, pl: Destination | null = null; const got: Day[] = [];
     try {
       const res = await fetch("/api/itinerary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...v, lang: "es" }), signal: ctrl.signal });
       if (!res.ok || !res.body) {
@@ -54,12 +55,13 @@ export default function Planner() {
           const line = buf.slice(0, i); buf = buf.slice(i + 1);
           if (!line.trim()) continue;
           const e = JSON.parse(line) as StreamEvent;
+          if (e.event === "place") { pl = e.data; setPlace(e.data); }
           if (e.event === "summary") { s = e.data; setSummary(e.data); }
           if (e.event === "day") { got.push(e.data); setDays([...got].sort((a, b) => a.number - b.number)); }
           if (e.event === "error") setError(e.message);
         }
       }
-      if (got.length) store.set("trip:last", { summary: s, days: got, form: v });
+      if (got.length) store.set("trip:last", { summary: s, days: got, form: v, place: pl });
     } catch (err) {
       if ((err as Error).name !== "AbortError") setError((err as Error).message || "No se pudo generar el itinerario.");
     } finally {
@@ -94,9 +96,10 @@ export default function Planner() {
         </div>
       )}
       {(!error || days.length > 0) && (
-        <ItineraryView summary={summary} days={days} loading={loading} totalDays={form.days} startDate={form.startDate || undefined}
+        <ItineraryView summary={summary} days={days} place={place}
+          onChange={(d) => { setDays(d); const last = store.get<Record<string, unknown>>("trip:last"); if (last) store.set("trip:last", { ...last, days: d }); }} loading={loading} totalDays={form.days} startDate={form.startDate || undefined}
           onEdit={() => { abort.current?.abort(); setView("form"); }}
-          onNew={() => { abort.current?.abort(); setForm(EMPTY_FORM); setSummary(null); setDays([]); store.set("trip:last", null); setView("form"); }} />
+          onNew={() => { abort.current?.abort(); setForm(EMPTY_FORM); setSummary(null); setPlace(null); setDays([]); store.set("trip:last", null); setView("form"); }} />
       )}
     </div>
   );

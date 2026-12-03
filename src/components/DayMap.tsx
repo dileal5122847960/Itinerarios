@@ -7,13 +7,20 @@ import { useEffect } from "react";
 
 export type MapPoint = { n: number; lat: number; lng: number; label: string };
 
-function Fit({ points }: { points: MapPoint[] }) {
+function Fit({ points, center }: { points: MapPoint[]; center: { lat: number; lng: number } | null }) {
   const map = useMap();
   useEffect(() => {
-    if (!points.length) return;
-    if (points.length === 1) map.setView([points[0].lat, points[0].lng], 15);
-    else map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), { padding: [30, 30] });
-  }, [map, points]);
+    // El mapa puede haberse creado antes de tener su tamaño final: recalcularlo antes de encuadrar
+    const fit = () => {
+      map.invalidateSize();
+      if (!points.length) { if (center) map.setView([center.lat, center.lng], 12); return; }
+      if (points.length === 1) map.setView([points[0].lat, points[0].lng], 15);
+      else map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), { padding: [36, 36], maxZoom: 16 });
+    };
+    fit();
+    const t = setTimeout(fit, 250);
+    return () => clearTimeout(t);
+  }, [map, points, center]);
   return null;
 }
 
@@ -34,7 +41,7 @@ export default function DayMap({ points, center }: { points: MapPoint[]; center:
           <Tooltip direction="top" offset={[0, -12]}>{p.label}</Tooltip>
         </Marker>
       ))}
-      <Fit points={points} />
+      <Fit points={points} center={center} />
     </MapContainer>
   );
 }

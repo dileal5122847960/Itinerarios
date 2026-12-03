@@ -33,6 +33,18 @@ export const TripRequestSchema = z.object({
 });
 export type TripRequest = z.infer<typeof TripRequestSchema>;
 
+const coord = (max: number) => z.number().min(-max).max(max).optional().catch(undefined);
+
+/** Otra opción para una actividad (misma zona, otro estilo o precio). */
+export const AlternativeSchema = z.object({
+  place: z.string().min(1).max(120),
+  description: z.string().max(300).catch(""),
+  cost: z.string().max(60).optional().catch(undefined),
+  mapQuery: z.string().min(2).max(160),
+  lat: coord(90), lng: coord(180),
+});
+export type Alternative = z.infer<typeof AlternativeSchema>;
+
 export const ActivitySchema = z.object({
   time: z.string().regex(/^\d{1,2}:\d{2}$/),
   kind: z.enum(["visita", "comida", "paseo", "noche", "descanso", "excursion", "compras"]).catch("visita"),
@@ -43,6 +55,8 @@ export const ActivitySchema = z.object({
   cost: z.string().max(60).optional().catch(undefined),
   booking: z.boolean().optional().catch(undefined),
   mapQuery: z.string().min(2).max(160),
+  lat: coord(90), lng: coord(180), // aproximadas (de la IA); se verifican con OpenStreetMap
+  alternatives: z.array(AlternativeSchema).max(3).optional().catch(undefined),
 });
 export type Activity = z.infer<typeof ActivitySchema>;
 
@@ -68,7 +82,9 @@ export const SummarySchema = z.object({
 export type Summary = z.infer<typeof SummarySchema>;
 
 /** Lo que el servidor le va mandando a la pantalla, línea por línea (NDJSON). */
+export type Destination = { label: string; lat: number; lng: number };
 export type StreamEvent =
+  | { event: "place"; data: Destination }
   | { event: "summary"; data: Summary }
   | { event: "day"; data: Day }
   | { event: "error"; message: string }

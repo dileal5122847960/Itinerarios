@@ -58,6 +58,8 @@ export async function POST(request: Request) {
       const send = (e: StreamEvent) => controller.enqueue(enc.encode(JSON.stringify(e) + "\n"));
       let buf = "";
       let days = 0;
+      // Primero, el destino verificado: centra el mapa y sirve para el clima
+      if (place) send({ event: "place", data: { label: place.label, lat: place.lat, lng: place.lng } });
       try {
         for await (const chunk of provider.stream({ system: SYSTEM, prompt: buildPrompt(parsed.data, place || undefined), signal: ctrl.signal })) {
           buf += chunk;

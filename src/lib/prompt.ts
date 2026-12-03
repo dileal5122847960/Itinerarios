@@ -29,11 +29,13 @@ REGLAS IMPORTANTES
 5. Cada día incluye un "rainPlan": una alternativa bajo techo en la misma zona por si llueve o hay cansancio.
 6. "tip" es un consejo práctico y concreto (reservar, mejor horario, qué pedir). "cost" es un costo aproximado en moneda local o "gratis".
 7. "mapQuery" es el nombre exacto del lugar más la ciudad, tal como se buscaría en un mapa (en el idioma local si es más preciso).
+8. "lat" y "lng": coordenadas reales aproximadas del lugar (4 decimales).
+9. Cada actividad trae "alternatives": 2 opciones reales en la MISMA zona y franja horaria, de otro estilo (por ejemplo una más económica y otra bajo techo o distinta). Cortas.
 
 FORMATO DE RESPUESTA (obligatorio)
 Responde SOLO con líneas JSON (JSON Lines), sin texto antes ni después, sin \`\`\` ni comentarios. Una línea por objeto:
 Línea 1 (resumen): {"type":"summary","destination":"Ciudad, País","country":"País","summary":"2 o 3 frases","currency":"EUR","tips":["consejo general 1","consejo 2"]}
-Luego una línea por día: {"type":"day","number":1,"date":"YYYY-MM-DD o null","zone":"barrio o zona principal","title":"título corto del día","rainPlan":"alternativa bajo techo","activities":[{"time":"09:30","kind":"visita|comida|paseo|noche|descanso|excursion|compras","place":"nombre real","durationMin":90,"description":"1 o 2 frases útiles","tip":"consejo","cost":"15 €","booking":true,"mapQuery":"Nombre del lugar, Ciudad"}]}
+Luego una línea por día: {"type":"day","number":1,"date":"YYYY-MM-DD o null","zone":"barrio o zona principal","title":"título corto del día","rainPlan":"alternativa bajo techo","activities":[{"time":"09:30","kind":"visita|comida|paseo|noche|descanso|excursion|compras","place":"nombre real","durationMin":90,"description":"1 o 2 frases útiles","tip":"consejo","cost":"15 €","booking":true,"mapQuery":"Nombre del lugar, Ciudad","lat":38.7139,"lng":-9.1334,"alternatives":[{"place":"otro lugar real","description":"1 frase","cost":"gratis","mapQuery":"Lugar, Ciudad","lat":38.71,"lng":-9.13}]}]}
 Incluye almuerzo y cena como actividades "comida" (adaptadas a la dieta). Escribe los textos en el idioma indicado.`;
 
 export function buildPrompt(r: TripRequest, place?: Place): string {

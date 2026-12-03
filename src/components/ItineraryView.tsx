@@ -2,15 +2,18 @@
 /* Pantallas 2 y 3: el itinerario va apareciendo día por día; pestañas, mapa, clima, compartir. */
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import type { Day, Summary } from "@/lib/types";
+import type { Activity, Day, Destination, Summary } from "@/lib/types";
 import { geocodeDestination, geocodePlace, distanceKm, travelLabel, mapsSearchUrl, mapsRouteUrl, type LatLng } from "@/lib/geo";
-import { forecast, describe, type DayWeather } from "@/lib/weather";
+import { forecast, typicalWeather, describe, type DayWeather } from "@/lib/weather";
 import { itineraryText, kindIcon } from "@/lib/share";
 import { LOADING_MESSAGES } from "./labels";
 
 const DayMap = dynamic(() => import("./DayMap"), { ssr: false, loading: () => <div className="h-64 w-full animate-pulse rounded-2xl bg-slate-200 sm:h-80 dark:bg-slate-700" /> });
 
-type Props = { summary: Summary | null; days: Day[]; loading: boolean; totalDays: number; startDate?: string; onNew: () => void; onEdit: () => void };
+type Props = {
+  summary: Summary | null; days: Day[]; place: Destination | null; loading: boolean; totalDays: number; startDate?: string;
+  onNew: () => void; onEdit: () => void; onChange: (days: Day[]) => void;
+};
 
 function dateOf(startDate: string | undefined, n: number) {
   if (!startDate) return null;
@@ -23,24 +26,28 @@ const KIND_TINT: Record<string, string> = { visita: "bg-sky-50 dark:bg-slate-800
 const KIND_BG: Record<string, string> = { visita: "bg-sky-500", comida: "bg-orange-500", paseo: "bg-emerald-500", noche: "bg-indigo-500", descanso: "bg-amber-400", excursion: "bg-teal-600", compras: "bg-pink-500" };
 const fmtDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" });
 
-export default function ItineraryView({ summary, days, loading, totalDays, startDate, onNew, onEdit }: Props) {
+export default function ItineraryView({ summary, days, place, loading, totalDays, startDate, onNew, onEdit, onChange }: Props) {
   const [tab, setTab] = useState(1);
   const [center, setCenter] = useState<LatLng | null>(null);
   const [coords, setCoords] = useState<Record<string, LatLng | null>>({});
+  const [approx, setApprox] = useState<Record<string, boolean>>({}); // ubicados con las coordenadas de la IA
+  const [altOpen, setAltOpen] = useState<string | null>(null);
   const [weather, setWeather] = useState<Map<string, DayWeather>>(new Map());
   const [msg, setMsg] = useState(0);
   const [copied, setCopied] = useState(false);
 
   // Mensajes mientras llega el primer día
   useEffect(() => { if (!loading) return; const t = setInterval(() => setMsg((m) => (m + 1) % LOADING_MESSAGES.length), 2200); return () => clearInterval(t); }, [loading]);
-  // Destino → centro del mapa y clima
+  // Destino → centro del mapa y clima (pronóstico si faltan ≤16 días; si no, clima típico de esa fecha)
   useEffect(() => {
-    if (!summary) return;
-    geocodeDestination(summary.destination).then((c) => {
+    const go = (c: LatLng | null) => {
       setCenter(c);
-      if (c && startDate) forecast(c, startDate, totalDays).then(setWeather);
-    });
-  }, [summary, startDate, totalDays]);
+      if (!c || !startDate) return;
+      forecast(c, startDate, totalDays).then((f) => (f.size ? f : typicalWeather(c, startDate, totalDays))).then(setWeather);
+    };
+    if (place) go({ lat: place.lat, lng: place.lng });
+    else if (summary) geocodeDestination(summary.destination).then(go);
+  }, [place, summary, startDate, totalDays]);
   // Ubicar cada lugar (uno por uno, sin apurar al servicio gratuito)
   useEffect(() => {
     let alive = true;
@@ -50,7 +57,10 @@ export default function ItineraryView({ summary, days, loading, totalDays, start
         if (a.mapQuery in coords) continue;
         const c = await geocodePlace(a.mapQuery, center);
         if (!alive) return;
-        if (c === undefined) continue; // sin conexión con el mapa: no se marca nada
+        // Si OpenStreetMap no lo encuentra (o no responde), se usan las coordenadas de la IA si son de la zona
+        const ai = a.lat != null && a.lng != null && (!center || distanceKm({ lat: a.lat, lng: a.lng }, center) < 80) ? { lat: a.lat, lng: a.lng } : null;
+        if (!c && ai) { setApprox((x) => ({ ...x, [a.mapQuery]: true })); setCoords((x) => ({ ...x, [a.mapQuery]: ai })); continue; }
+        if (c === undefined) continue; // sin conexión y sin coordenadas: no se marca nada
         setCoords((x) => ({ ...x, [a.mapQuery]: c }));
       }
     })();
@@ -61,6 +71,23 @@ export default function ItineraryView({ summary, days, loading, totalDays, start
   const day = days.find((d) => d.number === tab) || days[0];
   const points = useMemo(() => (day ? day.activities.map((a, i) => ({ n: i + 1, label: a.place, c: coords[a.mapQuery] })).filter((p) => p.c).map((p) => ({ n: p.n, label: p.label, lat: p.c!.lat, lng: p.c!.lng })) : []), [day, coords]);
   const share = itineraryText(summary, days);
+
+  /** Cambiar una actividad por una de sus alternativas (la original pasa a ser alternativa). */
+  function swap(dayNo: number, idx: number, altIdx: number) {
+    onChange(days.map((d) => {
+      if (d.number !== dayNo) return d;
+      const acts = d.activities.map((a, i) => {
+        if (i !== idx || !a.alternatives?.[altIdx]) return a;
+        const alt = a.alternatives[altIdx];
+        const oldAsAlt = { place: a.place, description: a.description, cost: a.cost, mapQuery: a.mapQuery, lat: a.lat, lng: a.lng };
+        const rest = a.alternatives.filter((_, k) => k !== altIdx);
+        const next: Activity = { ...a, place: alt.place, description: alt.description, cost: alt.cost, mapQuery: alt.mapQuery, lat: alt.lat, lng: alt.lng, tip: undefined, booking: undefined, alternatives: [oldAsAlt, ...rest] };
+        return next;
+      });
+      return { ...d, activities: acts };
+    }));
+    setAltOpen(null);
+  }
 
   if (!days.length) {
     return (
@@ -107,7 +134,7 @@ export default function ItineraryView({ summary, days, loading, totalDays, start
           return (
             <button key={n} disabled={!ready} onClick={() => setTab(n)}
               className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-bold transition ${(day?.number === n) ? "bg-white text-teal-700 shadow-lg shadow-black/20" : ready ? "bg-white/15 text-white ring-1 ring-white/30 backdrop-blur hover:bg-white/25" : "bg-white/5 text-white/40"}`}>
-              Día {n}{!ready && loading ? " …" : ""}
+              Día {n}{(() => { const w2 = weather.get(dateOf(startDate, n) || ""); return w2 ? ` ${describe(w2.code).icon}` : ""; })()}{!ready && loading ? " …" : ""}
             </button>
           );
         })}
@@ -120,7 +147,12 @@ export default function ItineraryView({ summary, days, loading, totalDays, start
               <h3 className="text-2xl font-extrabold text-white drop-shadow">Día {day.number}{day.title ? ` · ${day.title}` : ""}</h3>
               <p className="text-sm text-white/85">{[date && fmtDate(date), day.zone && `📍 ${day.zone}`].filter(Boolean).join(" · ")}</p>
             </div>
-            {wd && <span className="rounded-full bg-white/90 px-3 py-1 text-sm font-semibold text-sky-800 shadow">{wd.icon} {wd.text} · {w!.min}°/{w!.max}°{w!.rain ? ` · 💧${w!.rain}%` : ""}</span>}
+            {wd ? (
+              <span className="rounded-2xl bg-white/90 px-3 py-1.5 text-sm font-semibold text-sky-800 shadow" title={w!.typical ? "Lo que hizo ese mismo día del año pasado (referencia, no pronóstico)" : "Pronóstico"}>
+                {wd.icon} {w!.typical ? "Clima típico" : wd.text} · {w!.min}° / {w!.max}°{w!.typical ? (w!.mm ? ` · 💧 ${String(w!.mm).replace(".", ",")} mm` : " · sin lluvia") : w!.rain ? ` · 💧 ${w!.rain}%` : ""}
+                {w!.typical && <small className="block text-[11px] font-normal text-sky-700/80">referencia: mismo día del año pasado</small>}
+              </span>
+            ) : !startDate ? <span className="rounded-full bg-white/15 px-3 py-1 text-xs text-white ring-1 ring-white/30">🌡️ Poné la fecha de llegada para ver el clima</span> : null}
           </div>
           {rainy && day.rainPlan && (
             <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100">☔ <b>Se anuncia lluvia:</b> {day.rainPlan}</div>
@@ -128,6 +160,7 @@ export default function ItineraryView({ summary, days, loading, totalDays, start
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <div className="space-y-3 lg:sticky lg:top-6 lg:order-2">
             <div className="overflow-hidden rounded-3xl shadow-xl ring-4 ring-white/80 dark:ring-slate-800"><DayMap points={points} center={center} /></div>
+            <p className="text-center text-xs text-white/85">🗺️ Recorrido del día: los números siguen el orden de las actividades{Object.keys(approx).length ? " · algunas ubicaciones son aproximadas" : ""}.</p>
             <a className="flex items-center justify-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-bold text-teal-700 shadow-lg hover:bg-teal-50" target="_blank" rel="noopener" href={mapsRouteUrl(day.activities.map((a) => a.mapQuery))}>🗺️ Abrir la ruta del día en Google Maps</a>
           </div>
           <ol className="space-y-3 lg:order-1">
@@ -148,8 +181,29 @@ export default function ItineraryView({ summary, days, loading, totalDays, start
                         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
                           <a className="font-semibold text-teal-700 hover:underline dark:text-teal-300" target="_blank" rel="noopener" href={mapsSearchUrl(a.mapQuery)}>📍 Ver en Google Maps</a>
                           {a.booking && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-900/40 dark:text-rose-200">Conviene reservar</span>}
+                          {a.alternatives?.length ? (
+                            <button type="button" onClick={() => setAltOpen(altOpen === `${day.number}-${i}` ? null : `${day.number}-${i}`)}
+                              className="rounded-full bg-white px-3 py-1 text-xs font-bold text-indigo-700 shadow-sm ring-1 ring-indigo-200 hover:bg-indigo-50">
+                              🔄 {altOpen === `${day.number}-${i}` ? "Ocultar alternativas" : `${a.alternatives.length} alternativas`}
+                            </button>
+                          ) : null}
+                          {approx[a.mapQuery] && <span className="text-xs text-slate-500" title="OpenStreetMap no lo encontró: se muestra la ubicación aproximada.">≈ ubicación aproximada</span>}
                           {a.mapQuery in coords && !coords[a.mapQuery] && <span className="text-xs text-slate-400" title="No lo encontramos en OpenStreetMap: verificá que exista antes de ir.">⚠️ sin verificar en el mapa</span>}
                         </div>
+                        {altOpen === `${day.number}-${i}` && a.alternatives && (
+                          <ul className="mt-3 space-y-2">
+                            {a.alternatives.map((alt, k) => (
+                              <li key={k} className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+                                <div className="min-w-0 flex-1">
+                                  <b className="block text-slate-900 dark:text-white">{alt.place}{alt.cost ? <span className="font-normal text-slate-500"> · {alt.cost}</span> : null}</b>
+                                  {alt.description && <span className="text-sm text-slate-600 dark:text-slate-300">{alt.description}</span>}
+                                </div>
+                                <a className="text-xs font-semibold text-teal-700 hover:underline" target="_blank" rel="noopener" href={mapsSearchUrl(alt.mapQuery)}>📍 Mapa</a>
+                                <button type="button" onClick={() => swap(day.number, i, k)} className="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow hover:bg-indigo-700">Elegir esta</button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
                     </div>
                   </article>

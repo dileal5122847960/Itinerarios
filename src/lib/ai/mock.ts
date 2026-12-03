@@ -11,11 +11,13 @@ const SAMPLE = [
     tips: ["Comprá la tarjeta Viva Viagem para metro y tranvías.", "Usá calzado cómodo: hay muchas subidas."] },
   { type: "day", number: 1, zone: "Baixa y Alfama", title: "El Lisboa clásico", rainPlan: "Museo Nacional del Azulejo y almuerzo en el Mercado da Ribeira.",
     activities: [
-      { time: "09:30", kind: "visita", place: "Castillo de San Jorge", durationMin: 120, description: "Murallas y vistas de toda la ciudad.", tip: "Comprá la entrada online para evitar la fila.", cost: "15 €", booking: true, mapQuery: "Castelo de São Jorge, Lisboa" },
-      { time: "12:00", kind: "paseo", place: "Mirador de Santa Luzia", durationMin: 30, description: "Uno de los miradores más lindos sobre Alfama y el río.", cost: "gratis", mapQuery: "Miradouro de Santa Luzia, Lisboa" },
-      { time: "13:00", kind: "comida", place: "Taberna da Rua das Flores", durationMin: 75, description: "Cocina portuguesa de mercado, platos para compartir.", tip: "No toman reservas: llegá temprano.", cost: "25 € por persona", mapQuery: "Taberna da Rua das Flores, Lisboa" },
-      { time: "15:30", kind: "paseo", place: "Praça do Comércio", durationMin: 60, description: "La gran plaza junto al Tajo y el Arco da Rua Augusta.", cost: "gratis", mapQuery: "Praça do Comércio, Lisboa" },
-      { time: "20:30", kind: "noche", place: "Casa de fado en Alfama", durationMin: 120, description: "Cena con fado en vivo en el barrio más antiguo.", tip: "Reservá con anticipación.", cost: "45 € por persona", booking: true, mapQuery: "Clube de Fado, Lisboa" },
+      { time: "09:30", kind: "visita", place: "Castillo de San Jorge", durationMin: 120, description: "Murallas y vistas de toda la ciudad.", tip: "Comprá la entrada online para evitar la fila.", cost: "15 €", booking: true, mapQuery: "Castelo de São Jorge, Lisboa", lat: 38.7139, lng: -9.1335,
+        alternatives: [{ place: "Miradouro da Graça", description: "Mirador gratuito con vista al castillo y al río.", cost: "gratis", mapQuery: "Miradouro da Graça, Lisboa", lat: 38.7163, lng: -9.1313 },
+          { place: "Museo de Artes Decorativas", description: "Palacio con azulejos y muebles antiguos, bajo techo.", cost: "6 €", mapQuery: "Museu de Artes Decorativas Portuguesas, Lisboa", lat: 38.7118, lng: -9.1308 }] },
+      { time: "12:00", kind: "paseo", place: "Mirador de Santa Luzia", durationMin: 30, description: "Uno de los miradores más lindos sobre Alfama y el río.", cost: "gratis", mapQuery: "Miradouro de Santa Luzia, Lisboa", lat: 38.7118, lng: -9.1301 },
+      { time: "13:00", kind: "comida", place: "Taberna da Rua das Flores", durationMin: 75, description: "Cocina portuguesa de mercado, platos para compartir.", tip: "No toman reservas: llegá temprano.", cost: "25 € por persona", mapQuery: "Taberna da Rua das Flores, Lisboa", lat: 38.7105, lng: -9.1428 },
+      { time: "15:30", kind: "paseo", place: "Praça do Comércio", durationMin: 60, description: "La gran plaza junto al Tajo y el Arco da Rua Augusta.", cost: "gratis", mapQuery: "Praça do Comércio, Lisboa", lat: 38.7075, lng: -9.1364 },
+      { time: "20:30", kind: "noche", place: "Casa de fado en Alfama", durationMin: 120, description: "Cena con fado en vivo en el barrio más antiguo.", tip: "Reservá con anticipación.", cost: "45 € por persona", booking: true, mapQuery: "Clube de Fado, Lisboa", lat: 38.7105, lng: -9.1290 },
     ] },
   { type: "day", number: 2, zone: "Belém", title: "Descubrimientos y pasteles", rainPlan: "Museo de los Coches y el MAAT (cubierto).",
     activities: [

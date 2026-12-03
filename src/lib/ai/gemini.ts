@@ -29,7 +29,7 @@ export function geminiProvider(): AIProvider {
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: system }] },
               contents: [{ role: "user", parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.7, maxOutputTokens: 12000 },
+              generationConfig: { temperature: 0.7, maxOutputTokens: 30000 },
             }),
           },
         );

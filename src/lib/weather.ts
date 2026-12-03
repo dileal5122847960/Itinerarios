@@ -4,7 +4,8 @@
  */
 import type { LatLng } from "./geo";
 
-export type DayWeather = { date: string; code: number; max: number; min: number; rain: number };
+/** rain: % de probabilidad (pronóstico); mm: lluvia caída (clima típico); typical: dato de referencia, no pronóstico. */
+export type DayWeather = { date: string; code: number; max: number; min: number; rain: number; mm?: number; typical?: boolean };
 
 export async function forecast(at: LatLng, startDate: string, days: number): Promise<Map<string, DayWeather>> {
   const out = new Map<string, DayWeather>();
@@ -22,6 +23,31 @@ export async function forecast(at: LatLng, startDate: string, days: number): Pro
     const d = j?.daily;
     (d?.time || []).forEach((date: string, i: number) => out.set(date, { date, code: d.weather_code[i], max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), rain: d.precipitation_probability_max?.[i] ?? 0 }));
   } catch { /* sin clima */ }
+  return out;
+}
+
+/**
+ * Clima típico para fechas lejanas (más de 16 días): lo que hizo esos mismos días del año pasado
+ * (Open-Meteo Archive, gratis). Es una referencia, no un pronóstico.
+ */
+export async function typicalWeather(at: LatLng, startDate: string, days: number): Promise<Map<string, DayWeather>> {
+  const out = new Map<string, DayWeather>();
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const start = new Date(startDate + "T12:00:00");
+  const past = new Date(start);
+  const limit = new Date(); limit.setDate(limit.getDate() - 7); // el archivo llega hasta hace unos días
+  while (past > limit) past.setFullYear(past.getFullYear() - 1);
+  const end = new Date(past); end.setDate(past.getDate() + days - 1);
+  try {
+    const r = await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${at.lat}&longitude=${at.lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&start_date=${iso(past)}&end_date=${iso(end)}`);
+    const j = await r.json();
+    const d = j?.daily;
+    (d?.time || []).forEach((_: string, i: number) => {
+      const real = new Date(start); real.setDate(start.getDate() + i);
+      const mm = Math.round((d.precipitation_sum?.[i] ?? 0) * 10) / 10;
+      out.set(iso(real), { date: iso(real), code: d.weather_code[i], max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), rain: 0, mm, typical: true });
+    });
+  } catch { /* sin datos */ }
   return out;
 }
 
