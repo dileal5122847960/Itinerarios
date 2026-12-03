@@ -50,3 +50,15 @@ en español. Es el segundo proyecto del dueño (el primero, ChamuFlac, está en 
 - **Colores (03-12-2026):** paleta A «Océano y coral» elegida por el dueño: fondo azul marino, encabezados `--head`,
   UN solo acento coral `--accent` (botones, selecciones, horas), tarjetas claras. Todo con variables en `globals.css`
   (hay paletas B y C de reserva con `<html data-palette="b|c">`). No volver a mezclar muchos colores.
+
+## Cuentas y «Mis viajes» (03-12-2026)
+
+- **Mismo Supabase que ChamuFlac** (`whvunvvspnbhwddesjqz`); todo lo de Itinerarios con prefijo `itin_`. Cliente en
+  `src/lib/supabase.ts` (storageKey `itinerarios-auth`, PKCE). El trigger de ChamuFlac no crea perfil sin `nick`, así que
+  entrar con Google desde Itinerarios no toca ChamuFlac (y la misma cuenta sirve en los dos).
+- Solo **Google** por ahora: el ingreso con correo pasa por el captcha Turnstile de ChamuFlac (clave por dominio).
+- Migración `supabase/migrations/0001_viajes.sql`: `itin_trips` (RLS por dueño, 300 por cuenta, ~400 KB), ya con `share_id`
+  / `is_public` e `itin_shared_trip()` para el enlace público. Supabase → Auth → URL Configuration: Redirect URLs debe
+  incluir `https://itinerarios-pied.vercel.app/**` y `http://localhost:3000/**`.
+- Guardado automático al terminar de generar y al cambiar (alternativas); al ingresar se guarda el viaje en pantalla.
+- Orden pedido por el dueño: 1) cuentas ✔ 2) enlace para compartir 3) editar el itinerario 4) varias ciudades.
